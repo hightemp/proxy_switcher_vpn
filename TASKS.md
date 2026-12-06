@@ -3233,60 +3233,161 @@ Decisions (agreed with the user on 2026-10-20):
   - tests: `TunConfigTest`, `SingBoxConfigGeneratorTest`,
     `VpnDiagnosticsTest`, `SettingsRepositoryTest`
 
-### TASK-238: Routing Rules Model And Config Generation (IMP-13)
+### TASK-238: Routing Rules Core (IMP-13)
+
+- Status: split into TASK-238.1 … TASK-238.4 (2026-12-06) so that storage,
+  parsing and config generation land and are tested before the VPN runtime
+  uses them. Until TASK-238.4 the app behaves exactly as before.
+- Shared rules for all four:
+  - Target = kind (DIRECT / PROXY / BLOCK) + nullable `proxyId`; PROXY whose
+    proxy no longer exists means "proxy deleted" and is generated as reject.
+  - Fixed order: LAN (TASK-237, routes) → apps → domain lists → country
+    presets (TASK-240) → main route.
+  - Fail-closed everywhere: no rule ever falls back to Direct or to the main
+    proxy when its target is missing or down.
+
+### TASK-238.1: Routing Rules Storage (IMP-13)
 
 - Status: pending
-- Goal: Store routing rules and turn them into sing-box outbounds, route
-  rules and DNS rules, fail-closed.
+- Goal: Persist routing rules without changing VPN behavior.
 - Implementation notes:
-  - Room v4 → v5: `route_app_rules` (packageName, target),
-    `route_domain_lists` (name, enabled, target, rules text, order),
-    `route_country_presets` (code, enabled, target). Target = kind
-    (DIRECT/PROXY/BLOCK) + nullable `proxyId`; PROXY with a missing proxy
-    means "proxy deleted" and is generated as reject. Master switch in
-    DataStore.
-  - `RoutingRules` domain model + parser for domain lines (`full:`,
-    `keyword:`, `regexp:`, plain = suffix, `#` comments) with per-line
-    errors; `regexp:` rejects constructs RE2 does not support (lookaround,
-    backreferences); limits on lines per list and line length.
-  - Generator: one outbound per used proxy (`proxy-<id>`), main route stays
-    `proxy`/`direct`; rule order after sniff/hijack-dns/853 reject/UDP 443
-    drop: apps (`user_id` with the app UID from `PackageManager`; not
-    `package_name`, which fails on Android 7–9) → domain lists → country
-    rule-sets → final. Direct apps go to `exclude_package`, not to route
-    rules. UIDs are resolved again on every start; uninstalled apps are
-    skipped. Rules also apply in Direct main mode.
-  - DNS: one DoH server per used target (`doh-direct`, `doh-<id>`) with
-    DNS rules built only from domain lists and country domain lists; Block →
-    DNS reject. App rules and country IP rule-sets never appear in DNS rules
-    (TASK-236: they do not match or leak every query). Bootstrap resolution
-    for every used proxy host; DNS stays proxy-safe for the default route.
-  - Runtime: start checks all used proxies; the main one as today
-    (retry/fail-closed), others give a non-blocking warning naming the proxy
-    and rule count; monitor watches the main route only. No per-connection
-    route logging beyond the existing privacy setting.
-  - Deleting a referenced proxy: repository returns the rule count for the
-    warning; rules keep the dangling id and block.
+  - Room v4 → v5, hand-written migration, exported schema:
+    `route_app_rules` (packageName PK, targetKind, targetProxyId),
+    `route_domain_lists` (id, name, enabled, targetKind, targetProxyId,
+    rules TEXT, position), `route_country_presets` (code PK, enabled,
+    targetKind, targetProxyId). No foreign keys to `proxies`: a deleted
+    proxy must leave the dangling id so the rule blocks.
+  - `RoutingDao`, `RoutingRepository` (flows, upserts, reorder lists,
+    `countRulesUsingProxy(id)` for the delete warning).
+  - Master switch `routingEnabled` in DataStore, default off (nothing changes
+    for existing users until they add rules).
+  - Domain model `RoutingRules` (apps, lists, presets, enabled) built from
+    the repository; `RouteTarget` sealed type.
 - Files likely to create/change:
-  - `data/local/` (entities, DAO, `AppDatabase.kt`, `app/schemas/`),
-    `di/DatabaseModule.kt`, a routing repository
-  - `vpn/singbox/SingBoxConfig.kt`, `SingBoxConfigGenerator.kt`,
-    `vpn/ProxyVpnService.kt`, `vpn/TunConfig.kt`
-  - `ui/viewmodel/VpnViewModel.kt`
-  - `PRD.md` (split tunneling leaves non-goals), `AGENTS.md` (routing rules,
-    fail-closed targets, Routing screen)
+  - `data/local/` (new entities, `RoutingDao.kt`, `AppDatabase.kt`),
+    `app/schemas/.../5.json`, `di/DatabaseModule.kt`
+  - `data/repository/RoutingRepository.kt` (new), `vpn/routing/` (model)
+  - `data/settings/AppSettings.kt`, `SettingsRepository.kt`
 - Acceptance criteria:
-  - Generator tests: rule order, every target kind, deleted proxy → reject,
-    master switch off = today's config byte for byte, Direct main mode with
-    rules, DNS rules per target, no plaintext DNS, UDP 443 still dropped,
-    secrets of all outbounds masked in the preview, no `ip_cidr` rule-set
-    and no `user_id` inside DNS rules.
-  - Parser tests for every prefix, comments, invalid regex, limits.
-  - Migration 4 → 5 test and exported schema.
+  - Migration 4 → 5 SQL matches the exported schema (schema test like v3/v4);
+    existing proxies survive the migration.
+  - Repository tests (Robolectric/in-memory Room if available, otherwise DAO
+    contract tests): CRUD, ordering, dangling proxy id kept after proxy
+    delete, rule count per proxy.
+- Test/smoke commands:
+  - `./gradlew testDebugUnitTest assembleDebug`
+- Dependencies:
+  - TASK-236
+- Estimated risk: medium (database migration)
+
+### TASK-238.2: Domain Rule Parser (IMP-13)
+
+- Status: pending
+- Goal: Turn a domain list text into sing-box matchers with per-line errors.
+- Implementation notes:
+  - Lines: plain `example.com` → `domain_suffix` (TASK-236: label-aware);
+    `full:` → `domain`; `keyword:` → `domain_keyword`; `regexp:` →
+    `domain_regex`; `#` comments and blank lines ignored; whitespace trimmed;
+    IDN converted to punycode (`IDN.toASCII`), lower-cased.
+  - Validation: hostname syntax for plain/full; `regexp:` must compile with
+    `java.util.regex` and must not use constructs RE2 rejects (lookahead,
+    lookbehind, backreferences, possessive quantifiers, atomic groups);
+    unknown prefix is an error. Limits: 5 000 lines per list, 253 chars per
+    domain, 1 000 chars per regex.
+  - Result: `ParsedDomainList(domains, suffixes, keywords, regexes, errors:
+    List<LineError(line, UserText)>)`; a list with errors is not used by the
+    generator and the UI shows the errors (TASK-239).
+- Files likely to create/change:
+  - `vpn/routing/DomainRuleParser.kt` (new), strings for the error messages
+    (12 locales)
+- Acceptance criteria:
+  - Unit tests for every prefix, comments, IDN, duplicates, each rejected
+    RE2 construct, limits, error line numbers.
+- Test/smoke commands:
+  - `./gradlew testDebugUnitTest`
+- Dependencies:
+  - none
+- Estimated risk: low
+
+### TASK-238.3: Routing Config Generation (IMP-13)
+
+- Status: pending
+- Goal: Generate sing-box outbounds, route rules and DNS rules from a
+  resolved routing plan; pure code, fully unit-tested.
+- Implementation notes:
+  - Input `RoutingPlan` (already resolved, no Android calls): app rules as
+    UIDs + target, parsed domain lists + target, extra proxies with their
+    endpoints, excluded packages for Direct apps. Built by TASK-238.4.
+  - Generator: one outbound per used proxy (`proxy-<id>`, same mapping as
+    the main proxy incl. SSH host key pinning); main route stays `proxy` /
+    `direct`. Route rules after sniff / hijack-dns / 853 reject / UDP 443
+    drop: `user_id` rules → domain list rules → final. Block and deleted
+    proxy → `action: reject`. Direct apps → tun `exclude_package` (new
+    field in `SingBoxTunInbound`). Rules work for both `generate` and
+    `generateDirect`.
+  - DNS: DoH server per used target (`doh-direct` without detour,
+    `doh-<id>` with detour `proxy-<id>`); DNS rules only from domain lists
+    (Block → DNS `reject`); never `user_id`, `package_name` or an `ip_cidr`
+    rule-set in DNS rules (TASK-236). Bootstrap DNS for every proxy host
+    given as a domain.
+  - Masked preview masks the secrets of every outbound.
+- Files likely to create/change:
+  - `vpn/singbox/SingBoxConfig.kt`, `SingBoxConfigGenerator.kt`,
+    `vpn/routing/RoutingPlan.kt` (new)
+- Acceptance criteria:
+  - Empty plan / master switch off → JSON byte-identical to today
+    (golden test for proxy and Direct).
+  - Tests: rule order, every target kind, deleted proxy → reject, Direct
+    main mode with rules, DNS servers/rules per target, no plaintext DNS,
+    UDP 443 still dropped first, no forbidden items in DNS rules, secrets of
+    all outbounds masked, `exclude_package` present only for Direct apps.
+  - The generated JSON passes `Libbox.checkConfig` in an instrumented test
+    or on the emulator.
+- Test/smoke commands:
+  - `./gradlew testDebugUnitTest`
+- Dependencies:
+  - TASK-238.2
+- Estimated risk: medium-high (leak-sensitive)
+
+### TASK-238.4: Routing In The VPN Runtime (IMP-13)
+
+- Status: pending
+- Goal: Use the routing rules when the VPN starts.
+- Implementation notes:
+  - `RoutingPlanBuilder`: reads `RoutingRules` and settings, resolves app
+    UIDs via `PackageManager` (skips uninstalled apps with a log line),
+    parses domain lists (skips lists with errors), resolves endpoints of
+    every used proxy like the main one.
+  - Start: the main route is checked as today (retry / fail-closed); other
+    used proxies are checked in parallel and only warn (log + Home message
+    "Proxy X used by N rules is unavailable"). Monitor watches the main
+    route only.
+  - `ProxyVpnService.openTun`: `addDisallowedApplication` for
+    `TunOptions.excludePackage`.
+  - Rules change while VPN runs → re-apply the route like TASK-237.
+  - Sensitive values of every used proxy go to the log redactor.
+  - Diagnostics: masked preview shows the full routing config; row
+    "Routing rules: N active / off".
+  - `PRD.md`: split tunneling leaves non-goals, routing section;
+    `AGENTS.md`: routing rules, fail-closed targets, Routing screen;
+    QA checklist routing section.
+- Files likely to create/change:
+  - `vpn/routing/RoutingPlanBuilder.kt` (new),
+    `service/VpnRuntimeController.kt`, `vpn/ProxyVpnService.kt`,
+    `vpn/diagnostics/*`, `ui/viewmodel/VpnViewModel.kt`
+  - `PRD.md`, `AGENTS.md`, `docs/qa/manual-vpn-checklist.md`
+- Acceptance criteria:
+  - Unit tests for the plan builder (UID resolution through a fake package
+    lookup, skipped lists, used proxy set) and the controller (secondary
+    proxy down → start succeeds with a warning; main down → as today).
+  - Manual on the API 35 emulator with rules inserted through a debug path
+    or the TASK-239 UI: Direct app off-VPN, app → second proxy, domain list
+    → Direct / Block, DNS of a Direct domain via `doh-direct`; on API 28 if
+    an image is available: `user_id` rule matches.
 - Test/smoke commands:
   - `./gradlew test assembleDebug lintDebug`
 - Dependencies:
-  - TASK-236
+  - TASK-238.1, TASK-238.3
 - Estimated risk: high
 
 ### TASK-239: Routing Screen And App Picker (IMP-13)
@@ -3321,7 +3422,7 @@ Decisions (agreed with the user on 2026-10-20):
 - Test/smoke commands:
   - `./gradlew test assembleDebug lintDebug`
 - Dependencies:
-  - TASK-238
+  - TASK-238.1, TASK-238.2 (screens); TASK-238.4 for the manual checks
 - Estimated risk: medium
 
 ### TASK-240: Built-in Country Presets (IMP-13)
@@ -3357,7 +3458,7 @@ Decisions (agreed with the user on 2026-10-20):
 - Test/smoke commands:
   - `./gradlew test assembleDebug lintDebug`
 - Dependencies:
-  - TASK-238, TASK-239
+  - TASK-238.3, TASK-238.4, TASK-239
 - Estimated risk: medium
 
 ### TASK-241: Export And Import Routing Rules (IMP-13)
@@ -3382,7 +3483,7 @@ Decisions (agreed with the user on 2026-10-20):
 - Test/smoke commands:
   - `./gradlew test`
 - Dependencies:
-  - TASK-238
+  - TASK-238.1
 - Estimated risk: low-medium
 
 ## Phase 20: Post-MVP Improvements
