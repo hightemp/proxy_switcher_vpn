@@ -2,6 +2,8 @@ package com.hightemp.proxy_switcher_vpn.data.local
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppDatabaseSchemaTest {
@@ -38,6 +40,31 @@ class AppDatabaseSchemaTest {
             columns.map { "ALTER TABLE `proxies` ADD COLUMN `$it` TEXT" },
             AppDatabase.ADD_SSH_COLUMNS_V4
         )
+    }
+
+    /** v4 → v5 creates the three routing tables and leaves the existing tables as they are. */
+    @Test
+    fun routingTablesMigrationMatchesExportedSchema() {
+        val v4 = schema(version = 4)
+        val v5 = schema(version = 5)
+        val routingTables = listOf("route_app_rules", "route_domain_lists", "route_country_presets")
+
+        assertEquals(routingTables.map { createSql(v5, it) }, AppDatabase.CREATE_ROUTING_TABLES_V5)
+        listOf("proxies", "proxy_checks").forEach { table ->
+            assertEquals(createSql(v4, table), createSql(v5, table))
+        }
+        routingTables.forEach { table ->
+            assertFalse(Regex("\"tableName\": \"$table\"").containsMatchIn(v4))
+            // No indices or foreign keys: a deleted proxy must leave the dangling id behind.
+            val entity = v5.substringAfter("\"tableName\": \"$table\"").substringBefore("\"tableName\"")
+            assertTrue(entity.contains("\"foreignKeys\": []"))
+        }
+    }
+
+    private fun createSql(schema: String, table: String): String {
+        return Regex("\"tableName\": \"$table\",\\s*\"createSql\": \"([^\"]+)\"")
+            .find(schema)!!.groupValues[1]
+            .replace("`\${TABLE_NAME}`", "`$table`")
     }
 
     private fun proxiesCreateSql(schema: String): String {

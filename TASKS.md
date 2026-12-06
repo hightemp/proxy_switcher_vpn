@@ -3246,9 +3246,9 @@ Decisions (agreed with the user on 2026-10-20):
   - Fail-closed everywhere: no rule ever falls back to Direct or to the main
     proxy when its target is missing or down.
 
-### TASK-238.1: Routing Rules Storage (IMP-13)
+### ✅ TASK-238.1: Routing Rules Storage (IMP-13)
 
-- Status: pending
+- Status: done
 - Goal: Persist routing rules without changing VPN behavior.
 - Implementation notes:
   - Room v4 → v5, hand-written migration, exported schema:
@@ -3279,6 +3279,41 @@ Decisions (agreed with the user on 2026-10-20):
 - Dependencies:
   - TASK-236
 - Estimated risk: medium (database migration)
+- Result:
+  - Entities `RouteAppRuleEntity`, `RouteDomainListEntity`,
+    `RouteCountryPresetEntity` with `RouteTargetKind` (stored as TEXT);
+    `RoutingDao` incl. `countRulesUsingProxy` and transactional reorder;
+    Room v5 with `MIGRATION_4_5` (`CREATE_ROUTING_TABLES_V5`), schema
+    `5.json`; no foreign keys or indices.
+  - `vpn/routing/RoutingRules.kt`: `RouteTarget` (PROXY without an id →
+    Block), `RoutingRules` with `activeRuleCount` and `usedProxyIds`.
+  - `RoutingRepository`: rules flow combined with the master switch, app
+    target (null = default), domain lists (append, update, delete, reorder),
+    country presets (code upper-cased), rule count per proxy.
+  - `AppSettings.routingEnabled` (DataStore `routing_enabled`, default off).
+  - `room-testing` for instrumented tests; exported schemas are added to the
+    androidTest assets.
+- Verification:
+  - `testDebugUnitTest`: 275 tests pass (10 new: schema v4 → v5, target
+    mapping, active rules / used proxies, repository via fake DAO, settings).
+  - Instrumented `RoutingMigrationTest` on the API 24 emulator (run with
+    `adb -s emulator-5554 shell am instrument`, not `connectedAndroidTest`,
+    so no other device is touched): migration 4 → 5 keeps a proxy row and
+    validates against `5.json`; real SQL: rule count per proxy, a deleted
+    proxy leaves its rules pointing at the old id. Both pass. The app starts
+    on API 24 with the new database.
+  - `lintDebug`: no new issues except "newer version available" for the
+    added test dependencies.
+- Files changed:
+  - `data/local/RoutingEntities.kt`, `RoutingDao.kt` (new), `AppDatabase.kt`,
+    `app/schemas/.../5.json`, `di/DatabaseModule.kt`
+  - `data/repository/RoutingRepository.kt`, `vpn/routing/RoutingRules.kt`
+    (new)
+  - `data/settings/AppSettings.kt`, `SettingsRepository.kt`
+  - `gradle/libs.versions.toml`, `app/build.gradle.kts`
+  - tests: `AppDatabaseSchemaTest`, `RoutingRulesTest`,
+    `RoutingRepositoryTest`, `SettingsRepositoryTest`, androidTest
+    `RoutingMigrationTest`
 
 ### TASK-238.2: Domain Rule Parser (IMP-13)
 

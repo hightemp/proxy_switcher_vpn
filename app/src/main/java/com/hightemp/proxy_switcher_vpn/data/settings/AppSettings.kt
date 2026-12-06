@@ -8,6 +8,8 @@ data class AppSettings(
     val infiniteReconnectEnabled: Boolean = true,
     /** Keep RFC 1918, link-local and multicast destinations out of the VPN. */
     val bypassLocalNetworks: Boolean = true,
+    /** Master switch for routing rules (apps, domain lists, countries). */
+    val routingEnabled: Boolean = false,
     /** Proxy list view: sort and group filter names, decoded by the UI. */
     val proxyListSort: String? = null,
     val proxyListGroup: String? = null

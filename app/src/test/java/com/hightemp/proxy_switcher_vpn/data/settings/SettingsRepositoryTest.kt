@@ -79,9 +79,13 @@ class SettingsRepositoryTest {
 
         try {
             assertTrue(holder.repository.settings.first().bypassLocalNetworks)
+            assertFalse(holder.repository.settings.first().routingEnabled)
             holder.repository.setBypassLocalNetworks(false)
+            holder.repository.setRoutingEnabled(true)
 
-            assertFalse(SettingsRepository(holder.dataStore).settings.first().bypassLocalNetworks)
+            val settings = SettingsRepository(holder.dataStore).settings.first()
+            assertFalse(settings.bypassLocalNetworks)
+            assertTrue(settings.routingEnabled)
         } finally {
             holder.scope.cancel()
         }
