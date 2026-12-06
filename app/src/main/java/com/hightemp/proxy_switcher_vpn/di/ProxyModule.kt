@@ -9,7 +9,9 @@ import com.hightemp.proxy_switcher_vpn.proxy.ProxyTester
 import com.hightemp.proxy_switcher_vpn.proxy.ProxyTunnelOpener
 import com.hightemp.proxy_switcher_vpn.proxy.SshHostKeyFetcher
 import com.hightemp.proxy_switcher_vpn.vpn.routing.AndroidAppPackages
+import com.hightemp.proxy_switcher_vpn.vpn.routing.AndroidCountryData
 import com.hightemp.proxy_switcher_vpn.vpn.routing.AndroidInstalledApps
+import com.hightemp.proxy_switcher_vpn.vpn.routing.CountryData
 import com.hightemp.proxy_switcher_vpn.vpn.routing.AppPackages
 import com.hightemp.proxy_switcher_vpn.vpn.routing.InstalledApps
 import dagger.Binds
@@ -44,6 +46,11 @@ abstract class ProxyModule {
     abstract fun bindAppPackages(
         packages: AndroidAppPackages
     ): AppPackages
+
+    @Binds
+    abstract fun bindCountryData(
+        data: AndroidCountryData
+    ): CountryData
 
     @Binds
     abstract fun bindInstalledApps(

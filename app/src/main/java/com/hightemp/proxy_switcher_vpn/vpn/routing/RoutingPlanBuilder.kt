@@ -17,7 +17,9 @@ data class RoutingPlanIssues(
     /** Names of enabled domain lists with syntax errors; they are skipped. */
     val invalidLists: List<String> = emptyList(),
     /** Proxies that rules point to but that are deleted or disabled; their rules block. */
-    val unavailableProxyIds: Set<Long> = emptySet()
+    val unavailableProxyIds: Set<Long> = emptySet(),
+    /** Enabled presets whose country is not in the bundled data. */
+    val unknownCountries: List<String> = emptyList()
 )
 
 data class RoutingPlanResult(
@@ -25,12 +27,10 @@ data class RoutingPlanResult(
     val issues: RoutingPlanIssues = RoutingPlanIssues()
 )
 
-/**
- * Turns stored [RoutingRules] into a [RoutingPlan] for one VPN start.
- * Country presets are added by TASK-240.
- */
+/** Turns stored [RoutingRules] into a [RoutingPlan] for one VPN start. */
 class RoutingPlanBuilder @Inject constructor(
-    private val appPackages: AppPackages
+    private val appPackages: AppPackages,
+    private val countryData: CountryData
 ) {
     /**
      * [mainProxyId] is the proxy of the main route (null in Direct mode); it
@@ -71,7 +71,25 @@ class RoutingPlanBuilder @Inject constructor(
                 }
             }
 
-        val usedProxyIds = (appRoutes.map { it.target } + domainRoutes.map { it.target })
+        val unknownCountries = mutableListOf<String>()
+        val countryRoutes = rules.countryPresets
+            .filter { it.enabled }
+            .mapNotNull { preset ->
+                val country = countryData.countries().firstOrNull { it.code == preset.code }
+                if (country == null) {
+                    unknownCountries += preset.code
+                    return@mapNotNull null
+                }
+                val text = (country.tlds + listOfNotNull(countryData.extendedDomains(country))).joinToString("\n")
+                CountryRoute(
+                    code = country.code,
+                    domains = DomainRuleParser.parse(text, maxRules = Int.MAX_VALUE),
+                    ipRuleSetPath = countryData.ipRuleSetPath(country),
+                    target = preset.target
+                )
+            }
+
+        val usedProxyIds = (appRoutes.map { it.target } + domainRoutes.map { it.target } + countryRoutes.map { it.target })
             .mapNotNull { it.proxyIdOrNull }
             .filter { it != mainProxyId }
             .toSortedSet()
@@ -87,12 +105,14 @@ class RoutingPlanBuilder @Inject constructor(
                 appRoutes = appRoutes,
                 excludedPackages = excluded,
                 domainRoutes = domainRoutes,
+                countryRoutes = countryRoutes,
                 proxies = proxies
             ),
             issues = RoutingPlanIssues(
                 uninstalledApps = uninstalled,
                 invalidLists = invalidLists,
-                unavailableProxyIds = unavailable
+                unavailableProxyIds = unavailable,
+                unknownCountries = unknownCountries
             )
         )
     }

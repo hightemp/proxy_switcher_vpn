@@ -151,7 +151,8 @@ class SingBoxConfigGenerator(
                     SingBoxSniffRouteRule(),
                     SingBoxDnsHijackRouteRule(),
                     tunConfig.toPrivateDnsRejectRule()
-                ) + udpPolicy.toRouteRules() + routing.routeRules
+                ) + udpPolicy.toRouteRules() + routing.routeRules,
+                ruleSets = routing.ruleSets
             )
         )
     }
@@ -163,7 +164,8 @@ class SingBoxConfigGenerator(
         val dnsServers: List<SingBoxDnsServer> = emptyList(),
         val dnsRules: List<SingBoxDnsRule> = emptyList(),
         val excludedPackages: List<String> = emptyList(),
-        val needsProxyHostBootstrap: Boolean = false
+        val needsProxyHostBootstrap: Boolean = false,
+        val ruleSets: List<SingBoxLocalRuleSet> = emptyList()
     )
 
     /**
@@ -218,32 +220,46 @@ class SingBoxConfigGenerator(
 
         val dnsServers = LinkedHashMap<String, SingBoxDnsServer>()
         val dnsRules = mutableListOf<SingBoxDnsRule>()
+        fun domainRule(matchers: ParsedDomainList, target: RouteTarget): SingBoxRouteRule {
+            val tag = outboundTag(target)
+            val match = matchers.toDomainMatch()
+            val server = when (tag) {
+                null -> null
+                finalOutboundTag -> DEFAULT_DNS_SERVER_TAG
+                else -> "$DEFAULT_DNS_SERVER_TAG-$tag".also { serverTag ->
+                    dnsServers.getOrPut(serverTag) { routedDnsServer(serverTag, tag) }
+                }
+            }
+            dnsRules += SingBoxDnsRule(match = match, server = server)
+            return SingBoxUserRouteRule(match = match, outbound = tag)
+        }
+
         val domainRules = plan.domainRoutes
             .filter { it.matchers.isUsable && !it.matchers.isEmpty }
-            .map { route ->
-                val tag = outboundTag(route.target)
-                val match = route.matchers.toDomainMatch()
-                val server = when (tag) {
-                    null -> null
-                    finalOutboundTag -> DEFAULT_DNS_SERVER_TAG
-                    else -> "$DEFAULT_DNS_SERVER_TAG-$tag".also { serverTag ->
-                        dnsServers.getOrPut(serverTag) { routedDnsServer(serverTag, tag) }
-                    }
-                }
-                dnsRules += SingBoxDnsRule(match = match, server = server)
-                SingBoxUserRouteRule(match = match, outbound = tag)
-            }
+            .map { route -> domainRule(route.matchers, route.target) }
+        // Country domains (with DNS) first, then country IP ranges (route only).
+        val countryDomainRules = plan.countryRoutes
+            .filter { it.domains.isUsable && !it.domains.isEmpty }
+            .map { route -> domainRule(route.domains, route.target) }
+        val countryIpRoutes = plan.countryRoutes.filter { it.ipRuleSetPath != null }
+        val ruleSets = countryIpRoutes.map { route ->
+            SingBoxLocalRuleSet(tag = countryRuleSetTag(route.code), path = route.ipRuleSetPath!!)
+        }
+        val countryIpRules = countryIpRoutes.map { route ->
+            SingBoxRuleSetRouteRule(ruleSetTag = countryRuleSetTag(route.code), outbound = outboundTag(route.target))
+        }
 
         return ResolvedRouting(
             outbounds = buildList {
                 if (needsDirectOutbound) add(SingBoxDirectOutbound())
                 addAll(proxyOutbounds.values.map { it.first })
             },
-            routeRules = appRules + domainRules,
+            routeRules = appRules + domainRules + countryDomainRules + countryIpRules,
             dnsServers = dnsServers.values.toList(),
             dnsRules = dnsRules,
             excludedPackages = plan.excludedPackages.distinct().sorted(),
-            needsProxyHostBootstrap = proxyOutbounds.values.any { it.second.domainResolver != null }
+            needsProxyHostBootstrap = proxyOutbounds.values.any { it.second.domainResolver != null },
+            ruleSets = ruleSets
         )
     }
 
@@ -373,6 +389,9 @@ class SingBoxConfigGenerator(
         const val ANDROID_PRIVATE_DNS_PORT = 853
     }
 }
+
+/** Tag of a country's IP rule-set. */
+fun countryRuleSetTag(code: String): String = "geoip-${code.lowercase()}"
 
 /** Outbound tag of a proxy used by routing rules. */
 fun proxyOutboundTag(proxyId: Long): String = "$DEFAULT_PROXY_OUTBOUND_TAG-$proxyId"

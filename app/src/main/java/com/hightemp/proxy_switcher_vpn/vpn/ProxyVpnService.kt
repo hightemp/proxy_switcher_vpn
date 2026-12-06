@@ -760,7 +760,8 @@ class ProxyVpnService : VpnService(), ActiveVpnService {
             AppLogger.info(
                 message = "Routing rules: ${rules.activeRuleCount} active; " +
                     "${result.plan.appRoutes.size} app rules, ${result.plan.excludedPackages.size} apps outside VPN, " +
-                    "${result.plan.domainRoutes.size} domain lists, ${result.plan.proxies.size} extra proxies.",
+                    "${result.plan.domainRoutes.size} domain lists, ${result.plan.countryRoutes.size} countries, " +
+                    "${result.plan.proxies.size} extra proxies.",
                 type = LogType.VPN
             )
         }
@@ -770,6 +771,9 @@ class ProxyVpnService : VpnService(), ActiveVpnService {
             }
             if (invalidLists.isNotEmpty()) {
                 AppLogger.warning("Routing rules skip ${invalidLists.size} domain lists with errors.", type = LogType.VPN)
+            }
+            if (unknownCountries.isNotEmpty()) {
+                AppLogger.warning("Routing rules skip ${unknownCountries.size} unknown countries.", type = LogType.VPN)
             }
             if (unavailableProxyIds.isNotEmpty()) {
                 AppLogger.warning(

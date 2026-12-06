@@ -18,6 +18,17 @@ class RoutingPlanBuilderTest {
         object : AppPackages {
             override val ownPackageName = OWN_PACKAGE
             override fun uidOf(packageName: String): Int? = installed[packageName]
+        },
+        object : CountryData {
+            private val countries = mapOf(
+                "DE" to CountryInfo("DE", listOf("de")),
+                "FR" to CountryInfo("FR", listOf("fr")),
+                "RU" to CountryInfo("RU", listOf("ru", "su", "xn--p1ai"), "domains/ru.txt")
+            )
+            override fun countries(): List<CountryInfo> = countries.values.toList()
+            override fun extendedDomains(country: CountryInfo): String? =
+                if (country.code == "RU") "yandex.ru\nfull:gosuslugi.ru" else null
+            override fun ipRuleSetPath(country: CountryInfo): String = "/files/geo/${country.code.lowercase()}.srs"
         }
     )
     private val proxies = mapOf(
@@ -113,12 +124,28 @@ class RoutingPlanBuilderTest {
     }
 
     @Test
-    fun countryPresetsAreNotRoutedYet() = runTest {
+    fun enabledCountryPresetsCombineTldsExtendedListAndIpRuleSet() = runTest {
         val result = build(
-            rules(apps = emptyMap(), presets = listOf(CountryPresetRule("RU", true, RouteTarget.Direct)))
+            rules(
+                apps = emptyMap(),
+                presets = listOf(
+                    CountryPresetRule("DE", true, RouteTarget.Proxy(7)),
+                    CountryPresetRule("FR", false, RouteTarget.Direct),
+                    CountryPresetRule("RU", true, RouteTarget.Direct),
+                    CountryPresetRule("ZZ", true, RouteTarget.Direct)
+                )
+            )
         )
 
-        assertEquals(RoutingPlan.EMPTY, result.plan)
+        val routes = result.plan.countryRoutes
+        assertEquals(listOf("DE", "RU"), routes.map { it.code })
+        assertEquals(listOf("de"), routes[0].domains.suffixes)
+        assertEquals("/files/geo/de.srs", routes[0].ipRuleSetPath)
+        assertEquals(RouteTarget.Proxy(7), routes[0].target)
+        assertEquals(listOf("ru", "su", "xn--p1ai", "yandex.ru"), routes[1].domains.suffixes)
+        assertEquals(listOf("gosuslugi.ru"), routes[1].domains.domains)
+        assertEquals(setOf(7L), result.plan.proxies.keys)
+        assertEquals(listOf("ZZ"), result.issues.unknownCountries)
     }
 
     private suspend fun build(rules: RoutingRules, mainProxyId: Long? = 3) =

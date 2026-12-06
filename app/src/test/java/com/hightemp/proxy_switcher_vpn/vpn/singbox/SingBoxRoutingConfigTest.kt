@@ -3,6 +3,7 @@ package com.hightemp.proxy_switcher_vpn.vpn.singbox
 import com.hightemp.proxy_switcher_vpn.data.local.ProxyEntity
 import com.hightemp.proxy_switcher_vpn.data.local.ProxyType
 import com.hightemp.proxy_switcher_vpn.vpn.routing.AppRoute
+import com.hightemp.proxy_switcher_vpn.vpn.routing.CountryRoute
 import com.hightemp.proxy_switcher_vpn.vpn.routing.DomainRoute
 import com.hightemp.proxy_switcher_vpn.vpn.routing.DomainRuleParser
 import com.hightemp.proxy_switcher_vpn.vpn.routing.PlannedProxy
@@ -151,12 +152,64 @@ class SingBoxRoutingConfigTest {
         assertFalse(config.route("rules").any { rule -> rule.toString().contains("com.example.bank") })
     }
 
+    @Test
+    fun countryPresetsAddDomainRulesThenIpRuleSetsAfterDomainLists() {
+        val plan = fullPlan().copy(
+            countryRoutes = listOf(
+                CountryRoute("RU", DomainRuleParser.parse("ru\nsu\nxn--p1ai\nfull:gosuslugi.ru"), "/data/geo/ru.srs", RouteTarget.Direct),
+                CountryRoute("DE", DomainRuleParser.parse("de"), "/data/geo/de.srs", RouteTarget.Proxy(7)),
+                CountryRoute("XX", DomainRuleParser.parse("xx"), "/data/geo/xx.srs", RouteTarget.Proxy(99))
+            )
+        )
+        val config = root(generator.generate(main, routingPlan = plan).json)
+        val user = config.route("rules").drop(4)
+
+        // apps (3) → domain lists (4) → country domains (3) → country IP sets (3)
+        assertEquals(13, user.size)
+        assertEquals(listOf("ru", "su", "xn--p1ai"), user[7].getValue("domain_suffix").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("direct", user[7]["outbound"]?.jsonPrimitive?.content)
+        assertEquals("proxy-7", user[8]["outbound"]?.jsonPrimitive?.content)
+        assertEquals("reject", user[9]["action"]?.jsonPrimitive?.content)
+        assertEquals(
+            listOf("geoip-ru" to "direct", "geoip-de" to "proxy-7", "geoip-xx" to "reject"),
+            user.drop(10).map { rule ->
+                rule.getValue("rule_set").jsonArray.single().jsonPrimitive.content to
+                    (rule["outbound"] ?: rule["action"])!!.jsonPrimitive.content
+            }
+        )
+        val ruleSets = config.route("rule_set")
+        assertEquals(listOf("geoip-ru", "geoip-de", "geoip-xx"), ruleSets.map { it["tag"]?.jsonPrimitive?.content })
+        assertEquals("/data/geo/ru.srs", ruleSets[0]["path"]?.jsonPrimitive?.content)
+        assertEquals("binary", ruleSets[0]["format"]?.jsonPrimitive?.content)
+        assertEquals("local", ruleSets[0]["type"]?.jsonPrimitive?.content)
+
+        // DNS follows the domain part only; the IP part never reaches DNS rules.
+        val dnsRules = config.dnsRules()
+        assertEquals(listOf("doh-direct", "doh-proxy-7", null), dnsRules.drop(4).map { it["server"]?.jsonPrimitive?.content })
+        dnsRules.forEach { rule -> assertFalse("rule_set" in rule) }
+    }
+
+    @Test
+    fun countryWithoutIpDataOnlyRoutesItsDomains() {
+        val plan = RoutingPlan(countryRoutes = listOf(CountryRoute("RU", DomainRuleParser.parse("ru"), null, RouteTarget.Direct)))
+        val config = root(generator.generate(main, routingPlan = plan).json)
+
+        assertEquals(1, config.route("rules").drop(4).size)
+        assertFalse("rule_set" in config.getValue("route").jsonObject)
+    }
+
     /** libbox only resolves tags at start, so every reference is checked here. */
     @Test
     fun everyOutboundServerAndDetourReferenceExists() {
         listOf(
             generator.generate(main, routingPlan = fullPlan()).json,
-            generator.generateDirect(fullPlan()).json
+            generator.generateDirect(fullPlan()).json,
+            generator.generate(
+                main,
+                routingPlan = fullPlan().copy(
+                    countryRoutes = listOf(CountryRoute("RU", DomainRuleParser.parse("ru"), "/g/ru.srs", RouteTarget.Proxy(8)))
+                )
+            ).json
         ).forEach { json ->
             val config = root(json)
             val outboundTags = config.getValue("outbounds").jsonArray.map { it.jsonObject["tag"]!!.jsonPrimitive.content }.toSet()
@@ -175,6 +228,10 @@ class SingBoxRoutingConfigTest {
                 .forEach { tag -> assertTrue(tag, tag in outboundTags) }
             config.getValue("outbounds").jsonArray.mapNotNull { it.jsonObject["domain_resolver"]?.jsonPrimitive?.content }
                 .forEach { tag -> assertTrue(tag, tag in serverTags) }
+            val ruleSetTags = config.getValue("route").jsonObject["rule_set"]?.jsonArray
+                ?.map { it.jsonObject["tag"]!!.jsonPrimitive.content }.orEmpty().toSet()
+            config.route("rules").flatMap { it["rule_set"]?.jsonArray.orEmpty() }
+                .forEach { tag -> assertTrue(tag.jsonPrimitive.content in ruleSetTags) }
         }
     }
 

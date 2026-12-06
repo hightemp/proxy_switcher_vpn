@@ -37,6 +37,8 @@ import com.hightemp.proxy_switcher_vpn.vpn.diagnostics.VpnDiagnosticsRepository
 import com.hightemp.proxy_switcher_vpn.data.local.FakeRoutingDao
 import com.hightemp.proxy_switcher_vpn.data.repository.RoutingRepository
 import com.hightemp.proxy_switcher_vpn.vpn.routing.AppPackages
+import com.hightemp.proxy_switcher_vpn.vpn.routing.CountryData
+import com.hightemp.proxy_switcher_vpn.vpn.routing.CountryInfo
 import com.hightemp.proxy_switcher_vpn.vpn.routing.RouteTarget
 import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlanBuilder
 import com.hightemp.proxy_switcher_vpn.vpn.stats.VpnStatsStore
@@ -468,6 +470,11 @@ class VpnViewModelTest {
                 object : AppPackages {
                     override val ownPackageName = "com.hightemp.proxy_switcher_vpn"
                     override fun uidOf(packageName: String): Int? = mapOf("org.telegram" to 10100)[packageName]
+                },
+                object : CountryData {
+                    override fun countries(): List<CountryInfo> = emptyList()
+                    override fun extendedDomains(country: CountryInfo): String? = null
+                    override fun ipRuleSetPath(country: CountryInfo): String? = null
                 }
             )
         )

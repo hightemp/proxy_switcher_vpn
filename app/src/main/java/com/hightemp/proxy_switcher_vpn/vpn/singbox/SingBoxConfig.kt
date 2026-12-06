@@ -292,14 +292,50 @@ data class SingBoxTlsConfig(
     }
 }
 
+/** Local binary rule-set (country IP ranges); referenced by route rules only, never by DNS rules. */
+data class SingBoxLocalRuleSet(
+    val tag: String,
+    val path: String
+) {
+    fun toJsonObject(): JsonObject {
+        return buildJsonObject {
+            put("type", "local")
+            put("tag", tag)
+            put("format", "binary")
+            put("path", path)
+        }
+    }
+}
+
+/** Route rule matching a rule-set (country IPs) → [outbound], or reject when null. */
+data class SingBoxRuleSetRouteRule(
+    val ruleSetTag: String,
+    val outbound: String?
+) : SingBoxRouteRule {
+    override fun toJsonObject(): JsonObject {
+        return buildJsonObject {
+            putStringArray("rule_set", listOf(ruleSetTag))
+            if (outbound == null) {
+                put("action", "reject")
+            } else {
+                put("outbound", outbound)
+            }
+        }
+    }
+}
+
 data class SingBoxRouteConfig(
     val finalTag: String = DEFAULT_PROXY_OUTBOUND_TAG,
     val autoDetectInterface: Boolean = true,
-    val rules: List<SingBoxRouteRule> = emptyList()
+    val rules: List<SingBoxRouteRule> = emptyList(),
+    val ruleSets: List<SingBoxLocalRuleSet> = emptyList()
 ) {
     fun toJsonObject(): JsonObject {
         return buildJsonObject {
             put("rules", JsonArray(rules.map { it.toJsonObject() }))
+            if (ruleSets.isNotEmpty()) {
+                put("rule_set", JsonArray(ruleSets.map { it.toJsonObject() }))
+            }
             put("final", finalTag)
             put("auto_detect_interface", autoDetectInterface)
         }

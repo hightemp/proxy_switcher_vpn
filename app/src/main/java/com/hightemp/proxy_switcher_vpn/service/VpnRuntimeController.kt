@@ -224,7 +224,8 @@ class VpnRuntimeController @Inject constructor(
                     val resolvedHost = probe?.takeIf { it.success }?.resolvedProxyHost
                     if (probe?.success != true) {
                         val rules = plan.appRoutes.count { it.target.proxyIdOrNull == id } +
-                            plan.domainRoutes.count { it.target.proxyIdOrNull == id }
+                            plan.domainRoutes.count { it.target.proxyIdOrNull == id } +
+                            plan.countryRoutes.count { it.target.proxyIdOrNull == id }
                         val name = planned.proxy.label?.takeIf { it.isNotBlank() }
                             ?: "${planned.proxy.host}:${planned.proxy.port}"
                         unavailable += name

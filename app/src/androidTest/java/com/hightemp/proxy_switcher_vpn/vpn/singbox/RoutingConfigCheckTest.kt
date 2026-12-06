@@ -62,6 +62,26 @@ class RoutingConfigCheckTest {
         Libbox.checkConfig(generator.generateDirect(plan).json)
     }
 
+    /** Real presets from the bundled data, incl. the large CN list and IDN TLDs. */
+    @Test
+    fun countryPresetsFromBundledDataAreAcceptedByLibbox() = kotlinx.coroutines.test.runTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val builder = com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlanBuilder(
+            com.hightemp.proxy_switcher_vpn.vpn.routing.AndroidAppPackages(context),
+            com.hightemp.proxy_switcher_vpn.vpn.routing.AndroidCountryData(context)
+        )
+        val rules = com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingRules(
+            enabled = true,
+            countryPresets = listOf("RU", "CN", "IR", "DE", "US").map { code ->
+                com.hightemp.proxy_switcher_vpn.vpn.routing.CountryPresetRule(code, true, RouteTarget.Direct)
+            }
+        )
+        val countryPlan = builder.build(rules, mainProxyId = 3) { null }.plan
+
+        org.junit.Assert.assertEquals(5, countryPlan.countryRoutes.count { it.ipRuleSetPath != null })
+        Libbox.checkConfig(SingBoxConfigGenerator().generate(main, routingPlan = plan.copy(countryRoutes = countryPlan.countryRoutes)).json)
+    }
+
     @Test
     fun configsWithoutRulesAreStillAccepted() {
         Libbox.checkConfig(SingBoxConfigGenerator().generate(main).json)

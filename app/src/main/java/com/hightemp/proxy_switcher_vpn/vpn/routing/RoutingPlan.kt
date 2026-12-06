@@ -17,6 +17,18 @@ data class DomainRoute(
     val target: RouteTarget
 )
 
+/**
+ * An enabled country preset: its national TLDs and extended list as domain
+ * matchers (these also steer DNS), and its IPv4 rule-set (route rules only).
+ */
+data class CountryRoute(
+    val code: String,
+    val domains: ParsedDomainList,
+    /** Absolute path of the binary rule-set, or null when it is unavailable. */
+    val ipRuleSetPath: String?,
+    val target: RouteTarget
+)
+
 /** A proxy used by rules, with the endpoint sing-box should dial. */
 data class PlannedProxy(
     val proxy: ProxyEntity,
@@ -35,10 +47,11 @@ data class RoutingPlan(
     /** Apps kept out of the VPN entirely. */
     val excludedPackages: List<String> = emptyList(),
     val domainRoutes: List<DomainRoute> = emptyList(),
+    val countryRoutes: List<CountryRoute> = emptyList(),
     val proxies: Map<Long, PlannedProxy> = emptyMap()
 ) {
     val isEmpty: Boolean
-        get() = appRoutes.isEmpty() && excludedPackages.isEmpty() && domainRoutes.isEmpty()
+        get() = appRoutes.isEmpty() && excludedPackages.isEmpty() && domainRoutes.isEmpty() && countryRoutes.isEmpty()
 
     companion object {
         val EMPTY = RoutingPlan()

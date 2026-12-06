@@ -34,3 +34,14 @@ object CountryCatalog {
         }
     }
 }
+
+/** Built-in country presets. */
+interface CountryData {
+    fun countries(): List<CountryInfo>
+
+    /** Extended domain list text in the app's list syntax, or null. */
+    fun extendedDomains(country: CountryInfo): String?
+
+    /** Absolute path of the country's IPv4 rule-set file, ready for sing-box, or null. */
+    fun ipRuleSetPath(country: CountryInfo): String?
+}
