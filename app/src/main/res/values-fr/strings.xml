@@ -415,4 +415,7 @@
     <string name="routing_rule_error_regex_unsupported">Ligne %1$d : les assertions avant et arrière, les références arrière, les groupes atomiques et les quantificateurs possessifs ne sont pas pris en charge.</string>
     <string name="routing_rule_error_too_long">Ligne %1$d : la règle est trop longue.</string>
     <string name="routing_rule_error_too_many">Trop de règles dans la liste (limite : %1$d).</string>
+    <string name="diag_routing">Règles de routage</string>
+    <string name="diag_routing_off">Désactivées</string>
+    <string name="diag_routing_active">Activées, règles actives : %1$d</string>
 </resources>

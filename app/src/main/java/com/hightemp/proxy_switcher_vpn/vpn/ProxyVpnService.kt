@@ -34,6 +34,9 @@ import com.hightemp.proxy_switcher_vpn.vpn.background.VpnStopHistory
 import com.hightemp.proxy_switcher_vpn.vpn.background.VpnStopReason
 import com.hightemp.proxy_switcher_vpn.vpn.platform.ActiveVpnService
 import com.hightemp.proxy_switcher_vpn.vpn.platform.ActiveVpnServiceBridge
+import com.hightemp.proxy_switcher_vpn.data.repository.RoutingRepository
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlan
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlanBuilder
 import com.hightemp.proxy_switcher_vpn.vpn.routing.VpnRouteSelection
 import com.hightemp.proxy_switcher_vpn.vpn.tile.VpnTileService
 import com.hightemp.proxy_switcher_vpn.vpn.routing.isValidForStart
@@ -54,6 +57,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -65,6 +69,8 @@ class ProxyVpnService : VpnService(), ActiveVpnService {
     @Inject lateinit var activeVpnServiceBridge: ActiveVpnServiceBridge
     @Inject lateinit var proxyReachabilityTester: ProxyReachabilityTester
     @Inject lateinit var stopHistory: VpnStopHistory
+    @Inject lateinit var routingRepository: RoutingRepository
+    @Inject lateinit var routingPlanBuilder: RoutingPlanBuilder
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     // Not cancelled in onDestroy so the final stop record is still written.
@@ -220,6 +226,17 @@ class ProxyVpnService : VpnService(), ActiveVpnService {
                     builder.addRoute(route.address(), route.prefix())
                 }
             }
+        }
+
+        // Apps routed Direct by the user's rules bypass the VPN entirely.
+        options.excludePackage.toStringList().forEach { packageName ->
+            runCatching { builder.addDisallowedApplication(packageName) }
+                .onFailure {
+                    AppLogger.warning(
+                        message = "Could not keep an app out of the VPN; it stays routed through the VPN.",
+                        type = LogType.VPN
+                    )
+                }
         }
 
         val descriptor = builder.establish()
@@ -628,11 +645,20 @@ class ProxyVpnService : VpnService(), ActiveVpnService {
         restartMonitorOnSuccess: Boolean
     ): RouteStartAttemptsResult {
         var lastFailure: UserText? = null
-        lastRouteSensitiveValues = routeSelection.sensitiveValues()
         refreshReconnectPolicy()
         val bypassLocalNetworks = runCatching {
             settingsRepository.settings.first().bypassLocalNetworks
         }.getOrDefault(true)
+        val routingPlan = runCatching { loadRoutingPlan(routeSelection) }.getOrElse {
+            AppLogger.error(message = "Routing rules could not be read; VPN start refused.", type = LogType.VPN)
+            return RouteStartAttemptsResult(
+                success = false,
+                lastFailure = UserText.of(R.string.error_config_generation),
+                permanent = true
+            )
+        }
+        lastRouteSensitiveValues = routeSelection.sensitiveValues() +
+            routingPlan.proxies.values.flatMap { it.proxy.sensitiveValues() }
         val attemptBudget = reconnectPolicy.attemptBudgetLabel
         AppLogger.info(
             message = "VPN route start/reconnect sequence started for " +
@@ -661,7 +687,8 @@ class ProxyVpnService : VpnService(), ActiveVpnService {
             when (val result = runtimeController.start(
                 routeSelection = routeSelection,
                 stopEngineOnFailure = false,
-                bypassLocalNetworks = bypassLocalNetworks
+                bypassLocalNetworks = bypassLocalNetworks,
+                routingPlan = routingPlan
             )) {
                 VpnRuntimeControllerResult.Success -> {
                     activeRouteSelection = routeSelection
@@ -712,6 +739,41 @@ class ProxyVpnService : VpnService(), ActiveVpnService {
         }
 
         return RouteStartAttemptsResult(success = false, lastFailure = lastFailure)
+    }
+
+    /**
+     * Routing rules resolved for this start/reconnect sequence. A failure to
+     * read them must not widen routing: the caller refuses the start instead
+     * of silently ignoring the rules.
+     */
+    private suspend fun loadRoutingPlan(routeSelection: VpnRouteSelection): RoutingPlan {
+        val settings = settingsRepository.settings.first()
+        val rules = routingRepository.rules(flowOf(settings.routingEnabled)).first()
+        val mainProxyId = (routeSelection as? VpnRouteSelection.Proxy)?.proxy?.id
+        val result = routingPlanBuilder.build(rules, mainProxyId) { id -> proxyRepository.getProxyById(id) }
+        if (rules.enabled) {
+            AppLogger.info(
+                message = "Routing rules: ${rules.activeRuleCount} active; " +
+                    "${result.plan.appRoutes.size} app rules, ${result.plan.excludedPackages.size} apps outside VPN, " +
+                    "${result.plan.domainRoutes.size} domain lists, ${result.plan.proxies.size} extra proxies.",
+                type = LogType.VPN
+            )
+        }
+        with(result.issues) {
+            if (uninstalledApps.isNotEmpty()) {
+                AppLogger.warning("Routing rules skip ${uninstalledApps.size} uninstalled apps.", type = LogType.VPN)
+            }
+            if (invalidLists.isNotEmpty()) {
+                AppLogger.warning("Routing rules skip ${invalidLists.size} domain lists with errors.", type = LogType.VPN)
+            }
+            if (unavailableProxyIds.isNotEmpty()) {
+                AppLogger.warning(
+                    "Routing rules block traffic of ${unavailableProxyIds.size} deleted or disabled proxies.",
+                    type = LogType.VPN
+                )
+            }
+        }
+        return result.plan
     }
 
     private suspend fun refreshReconnectPolicy() {

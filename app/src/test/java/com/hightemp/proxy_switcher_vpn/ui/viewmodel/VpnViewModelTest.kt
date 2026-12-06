@@ -34,6 +34,11 @@ import com.hightemp.proxy_switcher_vpn.vpn.background.ProcessExitHistory
 import com.hightemp.proxy_switcher_vpn.vpn.background.ProcessExitRecord
 import com.hightemp.proxy_switcher_vpn.vpn.background.VpnStopHistory
 import com.hightemp.proxy_switcher_vpn.vpn.diagnostics.VpnDiagnosticsRepository
+import com.hightemp.proxy_switcher_vpn.data.local.FakeRoutingDao
+import com.hightemp.proxy_switcher_vpn.data.repository.RoutingRepository
+import com.hightemp.proxy_switcher_vpn.vpn.routing.AppPackages
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RouteTarget
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlanBuilder
 import com.hightemp.proxy_switcher_vpn.vpn.stats.VpnStatsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -396,15 +401,34 @@ class VpnViewModelTest {
         collector.cancel()
     }
 
+    @Test
+    fun diagnosticsShowRoutingRulesAndPreviewThem() = runTest {
+        val dataStore = FakePreferencesDataStore()
+        val routingDao = FakeRoutingDao()
+        val viewModel = newViewModel(dataStore = dataStore, routingDao = routingDao)
+        val collector = launch { viewModel.diagnostics.collect {} }
+        advanceUntilIdle()
+        assertEquals(UserText.of(R.string.diag_routing_off), viewModel.diagnostics.value.routingRules.value)
+
+        RoutingRepository(routingDao).setAppTarget("org.telegram", RouteTarget.Block)
+        SettingsRepository(dataStore).setRoutingEnabled(true)
+        advanceUntilIdle()
+
+        assertEquals(UserText.of(R.string.diag_routing_active, 1), viewModel.diagnostics.value.routingRules.value)
+        assertTrue(viewModel.diagnostics.value.maskedConfigPreview.orEmpty().contains("\"user_id\":[10100]"))
+        collector.cancel()
+    }
+
     private fun newViewModel(
         proxyDao: ProxyDao = FakeProxyDao(),
         restrictionChecker: BackgroundRestrictionChecker = FakeRestrictionChecker(),
         processExitHistory: ProcessExitHistory = FakeProcessExitHistory(),
         checkDao: FakeProxyCheckDao = FakeProxyCheckDao(),
         inspector: ProxyInspector = FakeInspector(ExitInfo("192.0.2.1", "US")),
-        proxyTester: ProxyReachabilityTester = FakeReachabilityTester()
+        proxyTester: ProxyReachabilityTester = FakeReachabilityTester(),
+        dataStore: FakePreferencesDataStore = FakePreferencesDataStore(),
+        routingDao: FakeRoutingDao = FakeRoutingDao()
     ): VpnViewModel {
-        val dataStore = FakePreferencesDataStore()
         return VpnViewModel(
             proxyRepository = ProxyRepository(proxyDao),
             settingsRepository = SettingsRepository(dataStore),
@@ -419,7 +443,14 @@ class VpnViewModelTest {
             sshHostKeyFetcher = object : SshHostKeyFetcher {
                 override suspend fun fetchSshHostKey(host: String, port: Int) =
                     SshHostKeyResult.Failure(UserText.raw("not used"))
-            }
+            },
+            routingRepository = RoutingRepository(routingDao),
+            routingPlanBuilder = RoutingPlanBuilder(
+                object : AppPackages {
+                    override val ownPackageName = "com.hightemp.proxy_switcher_vpn"
+                    override fun uidOf(packageName: String): Int? = mapOf("org.telegram" to 10100)[packageName]
+                }
+            )
         )
     }
 

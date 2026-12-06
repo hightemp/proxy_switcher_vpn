@@ -1,5 +1,6 @@
 package com.hightemp.proxy_switcher_vpn.vpn.diagnostics
 
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingRules
 import com.hightemp.proxy_switcher_vpn.R
 import com.hightemp.proxy_switcher_vpn.data.local.ProxyEntity
 import com.hightemp.proxy_switcher_vpn.i18n.UserText
@@ -75,6 +76,7 @@ data class VpnDiagnostics(
         value = UserText.raw("enabled"),
         severity = DiagnosticSeverity.OK
     ),
+    val routingRules: DiagnosticField = routingField(RoutingRules()),
     val ipv6: DiagnosticField = DiagnosticField(
         label = UserText.of(R.string.diag_ipv6),
         value = UserText.raw("unsupported_disabled"),
@@ -132,7 +134,7 @@ data class VpnDiagnostics(
         val fields = listOf(
             vpnPermission, foregroundService, singBoxCore, tunInterface, processMemory,
             batteryOptimization, backgroundRestriction, alwaysOnVpn, lastVpnStop, lastProcessExit,
-            dns, ipv4Route, ipv6, udp, selectedProxy
+            dns, ipv4Route, routingRules, ipv6, udp, selectedProxy
         ).map { field -> field.label.english() to field.value.english() }
         return fields + listOf(
             "UDP/443" to udp443Status,
@@ -174,6 +176,18 @@ data class VpnDiagnostics(
                 lastError = stats.lastError?.let(UserText::raw),
                 processMemory = processMemoryField(stats),
                 maskedConfigPreview = maskedConfigPreview
+            )
+        }
+
+        fun routingField(rules: RoutingRules): DiagnosticField {
+            return DiagnosticField(
+                label = UserText.of(R.string.diag_routing),
+                value = if (rules.enabled) {
+                    UserText.of(R.string.diag_routing_active, rules.activeRuleCount)
+                } else {
+                    UserText.of(R.string.diag_routing_off)
+                },
+                severity = DiagnosticSeverity.INFO
             )
         }
 

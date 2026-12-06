@@ -409,4 +409,7 @@
     <string name="routing_rule_error_regex_unsupported">%1$d번째 줄: 전방 탐색, 후방 탐색, 역참조, 원자 그룹, 소유 수량자는 지원되지 않습니다.</string>
     <string name="routing_rule_error_too_long">%1$d번째 줄: 규칙이 너무 깁니다.</string>
     <string name="routing_rule_error_too_many">목록의 규칙이 너무 많습니다(한도: %1$d).</string>
+    <string name="diag_routing">라우팅 규칙</string>
+    <string name="diag_routing_off">꺼짐</string>
+    <string name="diag_routing_active">켜짐, 활성 규칙: %1$d</string>
 </resources>

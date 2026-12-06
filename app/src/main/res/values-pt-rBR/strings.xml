@@ -415,4 +415,7 @@
     <string name="routing_rule_error_regex_unsupported">Linha %1$d: lookahead, lookbehind, referências anteriores, grupos atômicos e quantificadores possessivos não são suportados.</string>
     <string name="routing_rule_error_too_long">Linha %1$d: a regra é longa demais.</string>
     <string name="routing_rule_error_too_many">Regras demais na lista (limite: %1$d).</string>
+    <string name="diag_routing">Regras de roteamento</string>
+    <string name="diag_routing_off">Desativadas</string>
+    <string name="diag_routing_active">Ativadas, regras ativas: %1$d</string>
 </resources>

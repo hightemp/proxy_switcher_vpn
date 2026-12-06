@@ -34,8 +34,8 @@ The old system proxy screen is not part of this product. It should be replaced b
 - Do not copy the reference project blindly.
 - Do not mutate the reference project.
 - Do not implement full UDP proxying in MVP.
-- Do not implement split tunneling in MVP.
-- Do not implement per-app include/exclude routing in MVP.
+- Split tunneling and per-app routing were out of MVP scope; they are added
+  post-MVP as routing rules (IMP-13, see "Routing Rules" below).
 - Do not provide exact per-app traffic statistics in MVP.
 - Do not silently fall back to direct TCP internet when the selected upstream proxy fails.
 - Do not treat sing-box embedding as final until `SPIKE-001` validates feasibility, licensing, lifecycle, logging, and statistics access.
@@ -218,6 +218,27 @@ New project should keep these conventions, but replace system proxy management w
 - Prefer DNS over HTTPS or DNS over TCP configured in sing-box.
 - DNS query events must be logged when logging is enabled.
 - Direct device DNS must not be the default.
+
+### Routing Rules (post-MVP, IMP-13)
+
+- Global rules, independent of the selected proxy, applied in proxy and
+  Direct mode, behind one master switch (default off).
+- Fixed order: local networks (setting, TUN routes) → apps → domain lists →
+  country presets → main route.
+- Targets: Direct, a specific proxy, or Block. Direct apps are kept out of
+  the VPN entirely (`exclude_package`) and so bypass every other rule; apps
+  routed to a proxy or blocked are matched by UID (`user_id`, works on
+  Android 7+).
+- Domain lists: one rule per line (`example.com` = name and subdomains,
+  `full:`, `keyword:`, `regexp:` RE2); lists with errors are not applied.
+- Fail-closed: a rule whose proxy is deleted, disabled or unusable blocks
+  its traffic; nothing falls back to Direct or to the main proxy. A proxy
+  used by rules that is unreachable at start only produces a warning.
+- DNS follows domain list targets (DoH direct, DoH through the target
+  proxy, or refused for Block); app rules and IP-based presets never change
+  DNS, which stays on the main proxy-safe route.
+- "Local networks bypass VPN" (default on) keeps 10/8, 172.16/12,
+  192.168/16, 169.254/16, 224/4 and 255.255.255.255 out of the TUN.
 
 ### UDP
 
@@ -419,6 +440,8 @@ Use DataStore or the existing project storage style:
 - UDP mode, initially fixed for MVP.
 - Last acknowledged privacy disclosure if added.
 - VPN enabled flag, last VPN stop record, last seen process exit time.
+- Local networks bypass VPN (default on); routing rules master switch
+  (default off). Routing rules themselves live in Room (v5).
 
 ## 16. UI/UX Requirements
 
@@ -736,8 +759,8 @@ Included:
 Excluded:
 
 - Full UDP proxying.
-- Split tunneling.
-- Per-app routing.
+- Split tunneling (added post-MVP, IMP-13).
+- Per-app routing (added post-MVP, IMP-13).
 - Exact per-app stats.
 - IPv6 support.
 - Unbounded reconnect loops or silent direct fallback.
@@ -747,7 +770,8 @@ Excluded:
 
 - Full UDP proxying if safe and supported.
 - IPv6 routing and leak tests.
-- Split tunneling and per-app include/exclude.
+- ✅ Split tunneling and per-app routing: routing rules for apps, domain
+  lists and country presets (IMP-13).
 - Configurable reconnect policy and health-check UI.
 - Per-app traffic statistics if core/platform support allows.
 - Proxy health checks and latency display.

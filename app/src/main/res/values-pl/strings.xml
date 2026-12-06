@@ -418,4 +418,7 @@
     <string name="routing_rule_error_regex_unsupported">Wiersz %1$d: lookahead, lookbehind, odwołania wsteczne, grupy atomowe i kwantyfikatory zaborcze nie są obsługiwane.</string>
     <string name="routing_rule_error_too_long">Wiersz %1$d: reguła jest za długa.</string>
     <string name="routing_rule_error_too_many">Za dużo reguł na liście (limit: %1$d).</string>
+    <string name="diag_routing">Reguły routingu</string>
+    <string name="diag_routing_off">Wyłączone</string>
+    <string name="diag_routing_active">Włączone, aktywne reguły: %1$d</string>
 </resources>

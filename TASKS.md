@@ -3355,6 +3355,10 @@ Decisions (agreed with the user on 2026-10-20):
 - Verification: 8 new unit tests (every prefix, normalization, IDN, error
   line numbers, each rejected RE2 construct, look-alike valid regexes,
   limits, empty text); full suite 283 tests pass.
+- Why the RE2 filter is needed: libbox compiles `domain_regex` while building
+  the config, so a lookahead makes the whole VPN start fail (confirmed by the
+  instrumented `RoutingConfigCheckTest.libboxRejectsARegexRe2CannotCompile`,
+  TASK-238.3).
 - Files changed:
   - `vpn/routing/DomainRuleParser.kt` (new), `res/values*/strings.xml`
   - test: `DomainRuleParserTest`
@@ -3439,9 +3443,9 @@ Decisions (agreed with the user on 2026-10-20):
   - tests: `SingBoxRoutingConfigTest`, `src/test/resources/golden/*.json`,
     androidTest `RoutingConfigCheckTest`
 
-### TASK-238.4: Routing In The VPN Runtime (IMP-13)
+### ✅ TASK-238.4: Routing In The VPN Runtime (IMP-13)
 
-- Status: pending
+- Status: done
 - Goal: Use the routing rules when the VPN starts.
 - Implementation notes:
   - `RoutingPlanBuilder`: reads `RoutingRules` and settings, resolves app
@@ -3479,6 +3483,62 @@ Decisions (agreed with the user on 2026-10-20):
 - Dependencies:
   - TASK-238.1, TASK-238.3
 - Estimated risk: high
+- Result (test-first: each step started with failing tests):
+  - `vpn/routing/RoutingPlanBuilder.kt` + `AppPackages` /
+    `AndroidAppPackages` (PackageManager UID, bound in `ProxyModule`):
+    master switch off → empty plan; Direct apps → excluded packages; other
+    apps → `user_id`; uninstalled and own app skipped; enabled valid
+    non-empty lists in order, invalid ones reported; used proxies except the
+    main one planned, deleted/disabled ones reported (their rules block);
+    country presets left for TASK-240.
+  - `VpnRuntimeController.start(..., routingPlan)`: proxies used by rules are
+    checked in parallel; a reachable one is dialed at the resolved address,
+    an unreachable one only logs "Routing proxy X (N rules) is unavailable"
+    and its rules keep pointing at it (fail-closed). Works in Direct mode.
+  - `ProxyVpnService`: builds the plan once per start/reconnect sequence,
+    logs a summary and skipped items, adds secrets of every used proxy to the
+    log redactor, refuses the start (permanent) if the rules cannot be read;
+    `openTun` calls `addDisallowedApplication` for `exclude_package`.
+  - Diagnostics: row "Routing rules: Off / On, active rules: N" (also in the
+    exported report) and the masked preview built with the current plan
+    (`RoutingDiagnosticsInput`, ViewModel `routingRules` flow).
+  - `PRD.md` (routing section, non-goals/roadmap), `AGENTS.md` (routing and
+    DNS rule constraints, Routing screen note), QA checklist "Routing Rules".
+  - Test-only seeder `manual/RoutingSeedForManualTest` (runs only with
+    `-e seedRouting`) writes proxies, rules and settings into the app's real
+    database and DataStore for manual checks until TASK-239.
+- Deviations:
+  - The Home message for an unreachable rule proxy and re-applying the route
+    when rules change while the VPN runs move to TASK-239 (they need the
+    Routing screen / its ViewModel actions); today the warning is in Logs.
+- Verification:
+  - Unit: 305 tests pass (12 new: plan builder 7, controller 3,
+    diagnostics 1, ViewModel 1). `lintDebug`: no new issues.
+  - Instrumented suite: 7/7 on API 24 and 35 (unchanged tests).
+  - Manual with the seeder, SSH lab as main proxy, a host web server reached
+    at the Docker gateway (client address shows the path):
+    - API 28, 24, 35, `shell=block`: every shell request fails although the
+      main route would pass it → `user_id` matches, incl. procfs on 7–9.
+    - API 28, 24, 35, `shell=none`: `other.example` via the lab container,
+      `direct.example` directly (host address), `blocked.test` and
+      `dead.example` (unreachable proxy) get no response; the start logs
+      "Routing rules: 3 active" and the unreachable-proxy warning.
+    - API 28, `shell=direct`: VPN UIDs `{0-1999, 2001-99999}`; all shell
+      traffic goes directly, ignoring every rule (expected; the Routing
+      screen must say so).
+  - Not observed directly: which DoH server answers a Direct domain (no
+    sing-box log in production builds); covered by generator unit tests.
+- Files changed:
+  - `vpn/routing/RoutingPlanBuilder.kt`, `AndroidAppPackages.kt` (new),
+    `di/ProxyModule.kt`, `service/VpnRuntimeController.kt`,
+    `vpn/ProxyVpnService.kt`
+  - `vpn/diagnostics/VpnDiagnostics.kt`, `VpnDiagnosticsRepository.kt`,
+    `ui/viewmodel/VpnViewModel.kt`, `ui/screens/VpnDiagnosticsScreen.kt`,
+    `res/values*/strings.xml`
+  - `PRD.md`, `AGENTS.md`, `docs/qa/manual-vpn-checklist.md`
+  - tests: `RoutingPlanBuilderTest`, `VpnRuntimeControllerTest`,
+    `VpnDiagnosticsTest`, `VpnViewModelTest`, `data/local/FakeRoutingDao`
+    (shared), androidTest `manual/RoutingSeedForManualTest`
 
 ### TASK-239: Routing Screen And App Picker (IMP-13)
 
@@ -3511,6 +3571,10 @@ Decisions (agreed with the user on 2026-10-20):
     Block blocks; screenshots of the new screen.
 - Test/smoke commands:
   - `./gradlew test assembleDebug lintDebug`
+- Carried over from TASK-238.4: Home message for an unreachable rule proxy;
+  re-apply the route when rules or the master switch change while the VPN
+  runs (like TASK-237); the app list must say that Direct apps bypass the
+  VPN and every other rule; replace the test-only seeder in the QA checklist.
 - Dependencies:
   - TASK-238.1, TASK-238.2 (screens); TASK-238.4 for the manual checks
 - Estimated risk: medium

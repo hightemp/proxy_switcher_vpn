@@ -88,6 +88,7 @@ fun VpnDiagnosticsScreen(
             DiagnosticsSection(title = stringResource(R.string.diag_section_traffic)) {
                 DiagnosticRow(diagnostics.dns)
                 DiagnosticRow(diagnostics.ipv4Route)
+                DiagnosticRow(diagnostics.routingRules)
                 DiagnosticRow(diagnostics.ipv6)
                 DiagnosticRow(diagnostics.udp)
                 DiagnosticRow(diagnostics.selectedProxy)

@@ -118,6 +118,8 @@ Useful reference files:
 - Replace system proxy wording and controls with VPN diagnostics.
 - Home must show selected proxy, START/STOP VPN, status, bytes in/out, last error, and diagnostics summary.
 - Add/Edit proxy must support SOCKS5, HTTP, HTTPS, and SSH (IMP-24).
+- Routing screen (IMP-13): master switch, apps, domain lists, countries;
+  make clear that Direct apps bypass the VPN and every other rule.
 - Logs must support filtering and clearing.
 - Diagnostics must show permission, foreground service, sing-box, TUN, DNS, IPv4, IPv6 unsupported, UDP policy, selected proxy, counters, last error, and masked config preview.
 
@@ -149,6 +151,13 @@ Useful reference files:
 - UDP/443 is blocked by default for MVP.
 - Other non-DNS UDP is blocked unless safe protected bypass is validated.
 - IPv6 is unsupported/disabled for MVP.
+- Routing rules (IMP-13): apps by `user_id` (not `package_name`, which
+  fails on Android 7–9), Direct apps via tun `exclude_package`, domain lists
+  as `domain`/`domain_suffix`/`domain_keyword`/`domain_regex`. A rule whose
+  proxy is missing or unusable becomes reject. DNS rules may contain domain
+  items only: never `user_id`, `package_name` or an `ip_cidr` rule-set (an
+  IP rule-set in a DNS rule sends every query to that server first).
+  Without rules the generated config must stay byte-identical (golden test).
 - Do not silently fall back to direct TCP internet when upstream proxy fails.
   Use bounded retry/reconnect where implemented; if the retry budget is
   exhausted, stop VPN and surface the error.

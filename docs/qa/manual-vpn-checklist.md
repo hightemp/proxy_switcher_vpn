@@ -243,6 +243,27 @@ Expected results:
 - VPN routes start at `0.0.0.0/5` (67 prefixes, no 10/8, 172.16/12, 192.168/16, 169.254/16, 224/4); Diagnostics shows `enabled_local_networks_bypass_vpn`.
 - Toggling the option re-applies the route without stopping the VPN; with the option off the routes are `0.0.0.0/1` and `128.0.0.0/1`.
 
+## Routing Rules
+
+Until the Routing screen exists, seed rules on a fresh read-only emulator with
+`am instrument -w -e seedRouting 10.0.2.2 -e hostKey "<lab key>" -e shell none|direct|proxy|block
+-e class com.hightemp.proxy_switcher_vpn.manual.RoutingSeedForManualTest com.hightemp.proxy_switcher_vpn.test/androidx.test.runner.AndroidJUnitRunner`
+(main proxy: the SSH lab; lists "Direct sites" → Direct, "Blocked" → Block, "Dead" → an unreachable proxy;
+local networks bypass off). Send HTTP requests with chosen `Host` headers from `adb shell` (`nc`) to a host
+web server and read the client address in its log.
+
+1. Start VPN with rules on and `shell=none`.
+2. Request `other.example`, `direct.example`, `blocked.test`, `dead.example`.
+3. Repeat with `shell=block`, `shell=direct` and `shell=proxy`; run `shell=block` on API 24, 28 and 35.
+
+Expected results:
+
+- Logs show "Routing rules: N active" and a warning for the unreachable proxy; VPN still starts.
+- `other.example` exits through the main proxy, `direct.example` directly, `blocked.test` and `dead.example` get no response (no fallback).
+- `shell=block`: every request from the shell fails although the main route would pass it (UID rule works, also on Android 7–9).
+- `shell=direct`: the VPN UID range excludes 2000 and all shell traffic goes directly, ignoring every other rule.
+- Diagnostics shows "Routing rules: On, active rules: N" and the masked preview contains the rules; no secrets of any proxy.
+
 ## Upstream Failure Retry And Fail-Closed
 
 1. Select a proxy entry that points to an unavailable host/port, or stop the selected upstream proxy.

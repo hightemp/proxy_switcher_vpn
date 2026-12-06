@@ -11,6 +11,10 @@ import com.hightemp.proxy_switcher_vpn.proxy.ProxyTestResult
 import com.hightemp.proxy_switcher_vpn.utils.AppLogger
 import com.hightemp.proxy_switcher_vpn.vpn.engine.FakeVpnEngine
 import com.hightemp.proxy_switcher_vpn.vpn.engine.VpnEngineStatus
+import com.hightemp.proxy_switcher_vpn.vpn.routing.AppRoute
+import com.hightemp.proxy_switcher_vpn.vpn.routing.PlannedProxy
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RouteTarget
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlan
 import com.hightemp.proxy_switcher_vpn.vpn.routing.VpnRouteSelection
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -208,6 +212,93 @@ class VpnRuntimeControllerTest {
         assertEquals(0, tester.calls)
     }
 
+    @Test
+    fun routingPlanIsAppliedAndSecondaryProxiesUseTheirResolvedEndpoints() = runTest {
+        val engine = FakeVpnEngine()
+        val tester = PerProxyTester(
+            mapOf(
+                9L to ProxyTestResult(success = true, message = UserText.raw("ok"), resolvedProxyHost = "203.0.113.10"),
+                7L to ProxyTestResult(success = true, message = UserText.raw("ok"), resolvedProxyHost = "203.0.113.77")
+            )
+        )
+        val controller = VpnRuntimeController(engine, tester, FakeProxyNetworkResolver(throwsOnResolve = true))
+
+        val result = controller.start(proxyRoute(), routingPlan = routingPlan())
+
+        assertEquals(VpnRuntimeControllerResult.Success, result)
+        assertEquals(setOf(9L, 7L), tester.testedIds.toSet())
+        val config = engine.lastStartRequest?.generatedConfig.orEmpty()
+        assertTrue(config.contains("\"user_id\":[10100]"))
+        assertTrue(config.contains("\"tag\":\"proxy-7\""))
+        assertTrue(config.contains("\"server\":\"203.0.113.77\""))
+        assertTrue(config.contains("\"exclude_package\":[\"com.example.bank\"]"))
+    }
+
+    @Test
+    fun unreachableSecondaryProxyOnlyWarnsAndItsRulesStayFailClosed() = runTest {
+        val engine = FakeVpnEngine()
+        val tester = PerProxyTester(
+            mapOf(
+                9L to ProxyTestResult(success = true, message = UserText.raw("ok"), resolvedProxyHost = "203.0.113.10"),
+                7L to ProxyTestResult(success = false, message = UserText.raw("Connection refused."))
+            )
+        )
+        val controller = VpnRuntimeController(engine, tester, FakeProxyNetworkResolver(throwsOnResolve = true))
+
+        val result = controller.start(proxyRoute(), routingPlan = routingPlan())
+
+        assertEquals(VpnRuntimeControllerResult.Success, result)
+        val config = engine.lastStartRequest?.generatedConfig.orEmpty()
+        // The rules still point at proxy-7 (dialed by host name), never at direct or the main proxy.
+        assertTrue(config.contains("\"outbound\":\"proxy-7\""))
+        assertTrue(config.contains("\"server\":\"second.example\""))
+        val logText = AppLogger.logs.value.joinToString(separator = "\n") { it.message }
+        assertTrue(logText.contains("Second (1 rule) is unavailable"))
+        assertTrue(logText.contains("Connection refused."))
+        assertFalse(logText.contains("second-secret"))
+    }
+
+    @Test
+    fun directModeAlsoChecksProxiesUsedByRules() = runTest {
+        val engine = FakeVpnEngine()
+        val tester = PerProxyTester(
+            mapOf(7L to ProxyTestResult(success = true, message = UserText.raw("ok"), resolvedProxyHost = "203.0.113.77"))
+        )
+        val controller = VpnRuntimeController(engine, tester, FakeProxyNetworkResolver(throwsOnResolve = true))
+
+        val result = controller.start(VpnRouteSelection.Direct, routingPlan = routingPlan())
+
+        assertEquals(VpnRuntimeControllerResult.Success, result)
+        assertEquals(listOf(7L), tester.testedIds)
+        assertTrue(engine.lastStartRequest?.generatedConfig.orEmpty().contains("\"server\":\"203.0.113.77\""))
+    }
+
+    private fun routingPlan() = RoutingPlan(
+        appRoutes = listOf(AppRoute("org.telegram", listOf(10100), RouteTarget.Proxy(7))),
+        excludedPackages = listOf("com.example.bank"),
+        proxies = mapOf(
+            7L to PlannedProxy(
+                ProxyEntity(
+                    id = 7L, host = "second.example", port = 8080, type = ProxyType.HTTP,
+                    username = "u2", password = "second-secret", label = "Second"
+                )
+            )
+        )
+    )
+
+    private class PerProxyTester(private val results: Map<Long, ProxyTestResult>) : ProxyReachabilityTester {
+        val testedIds = mutableListOf<Long>()
+
+        override suspend fun test(
+            proxy: ProxyEntity,
+            targetHost: String,
+            targetPort: Int,
+            timeoutMillis: Int
+        ): ProxyTestResult {
+            synchronized(testedIds) { testedIds += proxy.id }
+            return results.getValue(proxy.id)
+        }
+    }
 
     private fun proxy(): ProxyEntity {
         return proxy(type = ProxyType.SOCKS5)

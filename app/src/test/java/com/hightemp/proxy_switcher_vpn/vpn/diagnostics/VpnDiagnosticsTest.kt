@@ -4,6 +4,7 @@ import com.hightemp.proxy_switcher_vpn.R
 import com.hightemp.proxy_switcher_vpn.data.local.ProxyEntity
 import com.hightemp.proxy_switcher_vpn.data.local.ProxyType
 import com.hightemp.proxy_switcher_vpn.i18n.UserText
+import com.hightemp.proxy_switcher_vpn.i18n.english
 import com.hightemp.proxy_switcher_vpn.service.VpnRuntimeSnapshot
 import com.hightemp.proxy_switcher_vpn.service.VpnServiceStatus
 import com.hightemp.proxy_switcher_vpn.vpn.engine.VpnEngineCounters
@@ -13,6 +14,10 @@ import com.hightemp.proxy_switcher_vpn.vpn.udp.UdpPolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import com.hightemp.proxy_switcher_vpn.vpn.routing.AppRoute
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RouteTarget
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlan
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -126,6 +131,44 @@ class VpnDiagnosticsTest {
         )
 
         assertEquals(UserText.raw("proxy.example:1080 (SOCKS5)"), diagnostics.selectedProxy.value)
+    }
+
+    @Test
+    fun diagnosticsShowRoutingRuleStateAndPreviewIncludesTheRules() {
+        val repository = VpnDiagnosticsRepository()
+        val plan = RoutingPlan(
+            appRoutes = listOf(AppRoute("org.telegram", listOf(10100), RouteTarget.Block)),
+            excludedPackages = listOf("com.example.bank")
+        )
+        val build = { rules: RoutingRules, routingPlan: RoutingPlan ->
+            repository.buildDiagnostics(
+                permission = VpnPermissionDiagnosticStatus.GRANTED,
+                runtime = VpnRuntimeSnapshot(),
+                routeSelection = VpnRouteSelection.Direct,
+                stats = VpnStats(),
+                routing = RoutingDiagnosticsInput(rules, routingPlan)
+            )
+        }
+
+        val off = build(RoutingRules(enabled = false, apps = mapOf("org.telegram" to RouteTarget.Block)), RoutingPlan.EMPTY)
+        assertEquals(UserText.of(R.string.diag_routing_off), off.routingRules.value)
+        assertFalse(off.maskedConfigPreview!!.contains("user_id"))
+
+        val on = build(
+            RoutingRules(
+                enabled = true,
+                apps = mapOf("org.telegram" to RouteTarget.Block, "com.example.bank" to RouteTarget.Direct)
+            ),
+            plan
+        )
+        assertEquals(UserText.of(R.string.diag_routing_active, 2), on.routingRules.value)
+        assertTrue(on.maskedConfigPreview!!.contains("\"user_id\":[10100]"))
+        assertTrue(on.maskedConfigPreview!!.contains("exclude_package"))
+        assertTrue(
+            on.exportFields().contains(
+                UserText.of(R.string.diag_routing).english() to UserText.of(R.string.diag_routing_active, 2).english()
+            )
+        )
     }
 
     @Test

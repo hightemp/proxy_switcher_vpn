@@ -1,5 +1,13 @@
 package com.hightemp.proxy_switcher_vpn.ui.viewmodel
 
+import com.hightemp.proxy_switcher_vpn.data.repository.RoutingRepository
+import com.hightemp.proxy_switcher_vpn.vpn.diagnostics.RoutingDiagnosticsInput
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlan
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlanBuilder
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingRules
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.mapLatest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hightemp.proxy_switcher_vpn.R
@@ -49,6 +57,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -123,7 +132,9 @@ class VpnViewModel @Inject constructor(
     private val processExitHistory: ProcessExitHistory,
     private val proxyCheckRepository: ProxyCheckRepository,
     private val proxyInspector: ProxyInspector,
-    private val sshHostKeyFetcher: SshHostKeyFetcher
+    private val sshHostKeyFetcher: SshHostKeyFetcher,
+    private val routingRepository: RoutingRepository,
+    private val routingPlanBuilder: RoutingPlanBuilder
 ) : ViewModel() {
     private val protocolDetector = ProxyProtocolDetector(proxyTester)
     private val _uiState = MutableStateFlow(VpnPermissionUiState())
@@ -207,6 +218,23 @@ class VpnViewModel @Inject constructor(
             lastProcessExit = lastExit
         )
     }
+    /** Stored routing rules with the master switch from settings. */
+    val routingRules: StateFlow<RoutingRules> = routingRepository
+        .rules(settingsRepository.settings.map { it.routingEnabled }.distinctUntilChanged())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RoutingRules())
+
+    /** The plan the VPN would use now; feeds the diagnostics row and config preview. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val routingDiagnostics: Flow<RoutingDiagnosticsInput> =
+        combine(routingRules, selectedRoute) { rules, route -> rules to route }
+            .mapLatest { (rules, route) ->
+                val mainProxyId = (route as? VpnRouteSelection.Proxy)?.proxy?.id
+                val plan = runCatching {
+                    routingPlanBuilder.build(rules, mainProxyId) { id -> proxyRepository.getProxyById(id) }.plan
+                }.getOrDefault(RoutingPlan.EMPTY)
+                RoutingDiagnosticsInput(rules, plan)
+            }
+
     val diagnostics: StateFlow<VpnDiagnostics> = diagnosticsRepository.diagnostics(
         permissionStatus = _uiState.map { state ->
             state.permissionStatus.toDiagnosticStatus()
@@ -215,7 +243,8 @@ class VpnViewModel @Inject constructor(
         selectedRoute = selectedRoute,
         stats = stats,
         backgroundHealth = backgroundHealth,
-        bypassLocalNetworks = settingsRepository.settings.map { it.bypassLocalNetworks }
+        bypassLocalNetworks = settingsRepository.settings.map { it.bypassLocalNetworks },
+        routing = routingDiagnostics
     ).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),

@@ -15,7 +15,11 @@ import com.hightemp.proxy_switcher_vpn.vpn.routing.VpnRouteSelection
 import com.hightemp.proxy_switcher_vpn.vpn.routing.sensitiveValues
 import com.hightemp.proxy_switcher_vpn.vpn.singbox.SingBoxConfigGenerator
 import com.hightemp.proxy_switcher_vpn.vpn.singbox.SingBoxProxyEndpoint
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlan
 import com.hightemp.proxy_switcher_vpn.vpn.tun.TunConfig
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import javax.inject.Inject
 
 sealed interface VpnRuntimeControllerResult {
@@ -35,7 +39,8 @@ class VpnRuntimeController @Inject constructor(
     suspend fun start(
         routeSelection: VpnRouteSelection,
         stopEngineOnFailure: Boolean = true,
-        bypassLocalNetworks: Boolean = false
+        bypassLocalNetworks: Boolean = false,
+        routingPlan: RoutingPlan = RoutingPlan.EMPTY
     ): VpnRuntimeControllerResult {
         AppLogger.info(
             message = "VPN start requested for ${routeSelection.displayLabel}; " +
@@ -47,7 +52,11 @@ class VpnRuntimeController @Inject constructor(
         )
 
         if (routeSelection == VpnRouteSelection.Direct) {
-            return startDirect(configGenerator = configGenerator, stopEngineOnFailure = stopEngineOnFailure)
+            return startDirect(
+                configGenerator = configGenerator,
+                routingPlan = probeRoutingProxies(routingPlan),
+                stopEngineOnFailure = stopEngineOnFailure
+            )
         }
 
         val selectedProxy = (routeSelection as VpnRouteSelection.Proxy).proxy
@@ -102,7 +111,8 @@ class VpnRuntimeController @Inject constructor(
         val generatedConfig = runCatching {
             configGenerator.generate(
                 selectedProxy = selectedProxy,
-                proxyEndpoint = proxyEndpoint
+                proxyEndpoint = proxyEndpoint,
+                routingPlan = probeRoutingProxies(routingPlan)
             )
         }.getOrElse {
             return failClosed(
@@ -147,10 +157,11 @@ class VpnRuntimeController @Inject constructor(
 
     private suspend fun startDirect(
         configGenerator: SingBoxConfigGenerator,
+        routingPlan: RoutingPlan,
         stopEngineOnFailure: Boolean
     ): VpnRuntimeControllerResult {
         val generatedConfig = runCatching {
-            configGenerator.generateDirect()
+            configGenerator.generateDirect(routingPlan)
         }.getOrElse {
             return failClosed(
                 message = UserText.of(R.string.error_direct_config_generation),
@@ -190,6 +201,42 @@ class VpnRuntimeController @Inject constructor(
                 )
             }
         }
+    }
+
+    /**
+     * Checks every proxy used by routing rules in parallel. A reachable proxy
+     * is dialed at the address the check resolved; an unreachable one only
+     * produces a warning: its rules keep pointing at it and fail closed.
+     */
+    private suspend fun probeRoutingProxies(plan: RoutingPlan): RoutingPlan {
+        if (plan.proxies.isEmpty()) return plan
+        val probed = coroutineScope {
+            plan.proxies.map { (id, planned) ->
+                async {
+                    val probe = runCatching { proxyTester.test(planned.proxy) }.getOrNull()
+                    val resolvedHost = probe?.takeIf { it.success }?.resolvedProxyHost
+                    if (probe?.success != true) {
+                        val rules = plan.appRoutes.count { it.target.proxyIdOrNull == id } +
+                            plan.domainRoutes.count { it.target.proxyIdOrNull == id }
+                        val name = planned.proxy.label?.takeIf { it.isNotBlank() }
+                            ?: "${planned.proxy.host}:${planned.proxy.port}"
+                        AppLogger.warning(
+                            message = "Routing proxy $name ($rules ${if (rules == 1) "rule" else "rules"}) " +
+                                "is unavailable: ${probe?.message?.english()?.trimEnd('.') ?: "check failed"}. " +
+                                "Its rules stay on this proxy and fail closed.",
+                            type = LogType.VPN,
+                            sensitiveValues = planned.proxy.sensitiveValues()
+                        )
+                    }
+                    id to if (resolvedHost != null) {
+                        planned.copy(endpoint = SingBoxProxyEndpoint.resolved(planned.proxy, resolvedHost))
+                    } else {
+                        planned
+                    }
+                }
+            }.awaitAll()
+        }
+        return plan.copy(proxies = probed.toMap(LinkedHashMap()))
     }
 
     suspend fun stop(): VpnRuntimeControllerResult {

@@ -422,4 +422,7 @@
     <string name="routing_rule_error_regex_unsupported">Line %1$d: lookahead, lookbehind, backreferences, atomic groups and possessive quantifiers are not supported.</string>
     <string name="routing_rule_error_too_long">Line %1$d: the rule is too long.</string>
     <string name="routing_rule_error_too_many">Too many rules in the list (limit: %1$d).</string>
+    <string name="diag_routing">Routing rules</string>
+    <string name="diag_routing_off">Off</string>
+    <string name="diag_routing_active">On, active rules: %1$d</string>
 </resources>
