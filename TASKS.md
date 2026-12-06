@@ -3620,8 +3620,15 @@ Decisions (agreed with the user on 2026-10-20):
 - Not done here: the acceptance check "app → second proxy shows that
   proxy's exit IP" needs a second reachable proxy with its own exit; the
   routing to `proxy-<id>` itself was verified in TASK-236 and by the
-  generator tests. The user will check it on their phone with two real proxies
-  (agreed 2026-12-06).
+  generator tests. Checked on the user's phone (Samsung SM-A165F, Android 15,
+  debug build installed with `adb install -r` over 0.5.0; the v4 → v5
+  migration kept all proxies), 2026-12-06: main route = an HTTPS proxy
+  with a US exit; rule `com.android.shell` → an HTTP proxy with a MY exit;
+  an IP echo request from `adb shell` returned the MY proxy's exit address;
+  after switching the rule back to the main route (applied live) it
+  returned the US proxy's exit. Exit addresses were compared in a script
+  and not recorded. The test rule was removed, routing switched off and the
+  VPN stopped afterwards.
 - Files changed:
   - `ui/viewmodel/RoutingViewModel.kt`, `ui/screens/RoutingScreen.kt`,
     `vpn/routing/InstalledApps.kt` (new); `di/ProxyModule.kt`,
