@@ -108,6 +108,7 @@ fun ProxyListScreen(
     onImportProxies: (String, (Int, UserText?) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     proxyDeleteCheck: (ProxyEntity) -> ProxyDeleteCheck = { ProxyDeleteCheck.ALLOWED },
+    routingRuleCount: (ProxyEntity) -> Int = { 0 },
     onUndoDeleteProxy: (DeletedProxy) -> Unit = {},
     proxyChecks: Map<Long, ProxyCheckEntity> = emptyMap(),
     speedTestStates: Map<Long, ProxyTestUiState> = emptyMap(),
@@ -344,10 +345,25 @@ fun ProxyListScreen(
     }
 
     proxyPendingDelete?.let { proxy ->
+        val usedByRules = routingRuleCount(proxy)
+        val selected = selectedProxyId == proxy.id
         AlertDialog(
             onDismissRequest = { proxyPendingDelete = null },
-            title = { Text(stringResource(R.string.proxy_delete_confirm_title)) },
-            text = { Text(stringResource(R.string.proxy_delete_confirm_body)) },
+            title = {
+                Text(
+                    stringResource(
+                        if (usedByRules > 0) R.string.proxy_delete_used_title else R.string.proxy_delete_confirm_title
+                    )
+                )
+            },
+            text = {
+                Text(
+                    listOfNotNull(
+                        stringResource(R.string.proxy_delete_confirm_body).takeIf { selected },
+                        stringResource(R.string.proxy_delete_used_body, usedByRules).takeIf { usedByRules > 0 }
+                    ).joinToString("\n\n")
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {

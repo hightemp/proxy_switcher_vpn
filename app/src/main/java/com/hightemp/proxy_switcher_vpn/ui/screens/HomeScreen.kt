@@ -1,5 +1,6 @@
 package com.hightemp.proxy_switcher_vpn.ui.screens
 
+import androidx.compose.material.icons.filled.AltRoute
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -95,7 +96,10 @@ fun HomeScreen(
     onFixBackgroundRestrictions: () -> Unit = {},
     onOpenVpnSettings: () -> Unit = {},
     languageTag: String = AppLanguages.SYSTEM,
-    onLanguageSelected: (String) -> Unit = {}
+    onLanguageSelected: (String) -> Unit = {},
+    onOpenRouting: () -> Unit = {},
+    /** Active routing rules, or null when routing is off. */
+    routingRuleCount: Int? = null
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var settingsDialogVisible by remember { mutableStateOf(false) }
@@ -116,8 +120,12 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                // No title: five actions do not fit next to the app name (allowed by the user, TASK-239).
+                title = {},
                 actions = {
+                    IconButton(onClick = onOpenRouting) {
+                        Icon(Icons.Default.AltRoute, contentDescription = stringResource(R.string.routing_title))
+                    }
                     IconButton(onClick = onManageProxies) {
                         Icon(Icons.Default.Dns, contentDescription = stringResource(R.string.home_manage_proxies))
                     }
@@ -154,6 +162,20 @@ fun HomeScreen(
                 permissionStatus = uiState.permissionStatus
             )
             TrafficLine(stats = stats)
+            runtimeState.warning?.let { warning ->
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = warning.asString(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
             if (backgroundRestrictions.needsAttention) {
                 BackgroundRestrictionWarning(
                     status = backgroundRestrictions,
@@ -195,6 +217,17 @@ fun HomeScreen(
                 TextButton(onClick = onManageProxies) {
                     Text(stringResource(R.string.home_manage))
                 }
+            }
+            if (routingRuleCount != null) {
+                Text(
+                    text = stringResource(R.string.diag_routing) + ": " +
+                        stringResource(R.string.diag_routing_active, routingRuleCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenRouting)
+                )
             }
 
             LazyColumn(

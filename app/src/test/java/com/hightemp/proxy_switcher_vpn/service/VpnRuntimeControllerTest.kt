@@ -227,6 +227,7 @@ class VpnRuntimeControllerTest {
 
         assertEquals(VpnRuntimeControllerResult.Success, result)
         assertEquals(setOf(9L, 7L), tester.testedIds.toSet())
+        assertEquals(emptyList<String>(), controller.unavailableRoutingProxies)
         val config = engine.lastStartRequest?.generatedConfig.orEmpty()
         assertTrue(config.contains("\"user_id\":[10100]"))
         assertTrue(config.contains("\"tag\":\"proxy-7\""))
@@ -254,6 +255,7 @@ class VpnRuntimeControllerTest {
         assertTrue(config.contains("\"server\":\"second.example\""))
         val logText = AppLogger.logs.value.joinToString(separator = "\n") { it.message }
         assertTrue(logText.contains("Second (1 rule) is unavailable"))
+        assertEquals(listOf("Second"), controller.unavailableRoutingProxies)
         assertTrue(logText.contains("Connection refused."))
         assertFalse(logText.contains("second-secret"))
     }

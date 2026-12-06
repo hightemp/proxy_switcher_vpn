@@ -245,7 +245,7 @@ Expected results:
 
 ## Routing Rules
 
-Until the Routing screen exists, seed rules on a fresh read-only emulator with
+Create rules on the Routing screen (top bar icon on Home), or for a scripted run seed them on a fresh read-only emulator with
 `am instrument -w -e seedRouting 10.0.2.2 -e hostKey "<lab key>" -e shell none|direct|proxy|block
 -e class com.hightemp.proxy_switcher_vpn.manual.RoutingSeedForManualTest com.hightemp.proxy_switcher_vpn.test/androidx.test.runner.AndroidJUnitRunner`
 (main proxy: the SSH lab; lists "Direct sites" → Direct, "Blocked" → Block, "Dead" → an unreachable proxy;
@@ -263,6 +263,9 @@ Expected results:
 - `shell=block`: every request from the shell fails although the main route would pass it (UID rule works, also on Android 7–9).
 - `shell=direct`: the VPN UID range excludes 2000 and all shell traffic goes directly, ignoring every other rule.
 - Diagnostics shows "Routing rules: On, active rules: N" and the masked preview contains the rules; no secrets of any proxy.
+- Changing a rule, a list or the master switch while the VPN runs re-applies the route (log "route switch request").
+- Deleting a proxy used by rules asks for confirmation with the rule count; afterwards its rules show "Proxy deleted (blocked)", the Routing screen warns, and a running VPN re-applies the route.
+- Home shows the routing summary and, when a rule proxy is unreachable, "Proxies used by routing rules are unavailable: …".
 
 ## Upstream Failure Retry And Fail-Closed
 

@@ -1,5 +1,8 @@
 package com.hightemp.proxy_switcher_vpn
 
+import com.hightemp.proxy_switcher_vpn.ui.screens.RoutingActions
+import com.hightemp.proxy_switcher_vpn.ui.screens.RoutingScreen
+import com.hightemp.proxy_switcher_vpn.ui.viewmodel.RoutingViewModel
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -44,6 +47,7 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     private val viewModel: VpnViewModel by viewModels()
+    private val routingViewModel: RoutingViewModel by viewModels()
     private val vpnPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -75,6 +79,7 @@ class MainActivity : AppCompatActivity() {
                 val speedTestStates by viewModel.speedTestStates.collectAsState()
                 val bulkTestProgress by viewModel.bulkTestProgress.collectAsState()
                 val lineImportProgress by viewModel.lineImportProgress.collectAsState()
+                val routingRules by viewModel.routingRules.collectAsState()
                 var languageTag by remember { mutableStateOf(AppLanguages.current(this)) }
                 NavHost(
                     navController = navController,
@@ -128,7 +133,29 @@ class MainActivity : AppCompatActivity() {
                             onLanguageSelected = { tag ->
                                 languageTag = tag
                                 AppLanguages.apply(this@MainActivity, tag)
-                            }
+                            },
+                            onOpenRouting = { navController.navigate("routing") },
+                            routingRuleCount = routingRules.activeRuleCount.takeIf { routingRules.enabled }
+                        )
+                    }
+                    composable("routing") {
+                        val routingState by routingViewModel.state.collectAsState()
+                        // Saved first, then a running VPN re-applies its route with the new rules.
+                        val reapply = {
+                            if (VpnRuntimeState.state.value.isForegroundServiceActive) reapplyProxyVpnRoute()
+                        }
+                        RoutingScreen(
+                            state = routingState,
+                            actions = RoutingActions(
+                                onBack = { navController.popBackStack() },
+                                onEnabled = { routingViewModel.setEnabled(it, reapply) },
+                                onQuery = routingViewModel::setQuery,
+                                onShowSystemApps = routingViewModel::setShowSystemApps,
+                                onAppTarget = { pkg, target -> routingViewModel.setAppTarget(pkg, target, reapply) },
+                                onSaveList = { routingViewModel.saveDomainList(it, reapply) },
+                                onDeleteList = { routingViewModel.deleteDomainList(it, reapply) },
+                                onMoveList = { id, up -> routingViewModel.moveDomainList(id, up, reapply) }
+                            )
                         )
                     }
                     composable("logs") {
@@ -163,9 +190,27 @@ class MainActivity : AppCompatActivity() {
                                     switchProxyVpnRoute(proxyId = proxy.id)
                                 }
                             },
-                            onDeleteProxy = viewModel::onProxyDeleted,
+                            // A running VPN keeps a deleted rule proxy until its route is re-applied.
+                            onDeleteProxy = { proxy, onDeleted ->
+                                val usedByRules = viewModel.routingRuleCount(proxy) > 0
+                                viewModel.onProxyDeleted(proxy) { deleted ->
+                                    onDeleted(deleted)
+                                    if (usedByRules && VpnRuntimeState.state.value.isForegroundServiceActive) {
+                                        reapplyProxyVpnRoute()
+                                    }
+                                }
+                            },
                             proxyDeleteCheck = viewModel::proxyDeleteCheck,
-                            onUndoDeleteProxy = viewModel::onProxyDeleteUndone,
+                            routingRuleCount = viewModel::routingRuleCount,
+                            onUndoDeleteProxy = { deleted ->
+                                viewModel.onProxyDeleteUndone(deleted) {
+                                    if (viewModel.routingRuleCount(deleted.proxy) > 0 &&
+                                        VpnRuntimeState.state.value.isForegroundServiceActive
+                                    ) {
+                                        reapplyProxyVpnRoute()
+                                    }
+                                }
+                            },
                             proxyChecks = proxyChecks,
                             speedTestStates = speedTestStates,
                             bulkTestProgress = bulkTestProgress,

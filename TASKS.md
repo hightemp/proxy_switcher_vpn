@@ -3540,9 +3540,9 @@ Decisions (agreed with the user on 2026-10-20):
     `VpnDiagnosticsTest`, `VpnViewModelTest`, `data/local/FakeRoutingDao`
     (shared), androidTest `manual/RoutingSeedForManualTest`
 
-### TASK-239: Routing Screen And App Picker (IMP-13)
+### ✅ TASK-239: Routing Screen And App Picker (IMP-13)
 
-- Status: pending
+- Status: done
 - Goal: Let the user manage routing rules.
 - Implementation notes:
   - New "Routing" screen: master switch, sections Apps / Domains /
@@ -3578,6 +3578,60 @@ Decisions (agreed with the user on 2026-10-20):
 - Dependencies:
   - TASK-238.1, TASK-238.2 (screens); TASK-238.4 for the manual checks
 - Estimated risk: medium
+- Result (test-first for every ViewModel/state change):
+  - `ui/viewmodel/RoutingViewModel.kt`: state (master switch, app rows,
+    domain lists, proxies, active rule count, rules with a deleted proxy,
+    search, "show system apps"); actions persist first and then call
+    `onSaved`, which re-applies the route of a running VPN (as TASK-237).
+    App rows: rules first, system apps hidden unless shown or ruled,
+    uninstalled apps with a rule stay visible ("Not installed").
+  - `vpn/routing/InstalledApps.kt` (`AndroidInstalledApps`, own app
+    excluded) and `QUERY_ALL_PACKAGES` in the manifest.
+  - `ui/screens/RoutingScreen.kt`: master switch, deleted-proxy warning,
+    tabs Apps / Domains (countries come with TASK-240); app list with icons,
+    search, system toggle and the note that Direct apps bypass the VPN and
+    every other rule; target picker (Main route / Direct / proxies with
+    group / Block; deleted proxy highlighted); domain lists with enable
+    switch, move up/down, edit, delete; editor with live per-line errors.
+  - Home: routing icon in the top bar (title removed so five actions fit,
+    as allowed), routing summary under "Route", warning card from
+    `VpnRuntimeSnapshot.warning` ("Proxies used by routing rules are
+    unavailable: …"; set by the service from
+    `VpnRuntimeController.unavailableRoutingProxies`).
+  - Proxy delete: `VpnViewModel.routingRuleCount` (all stored rules) makes
+    deletion need confirmation; the dialog shows the rule count; deleting
+    or restoring such a proxy re-applies the route of a running VPN.
+  - 37 strings in 12 locales; QA checklist updated.
+- Verification:
+  - Unit: 313 tests pass (8 new: RoutingViewModel 6, runtime warning 1,
+    delete check 1; controller test extended). `lintDebug`: no new issues
+    (`produceState` replaced by `LaunchedEffect` to avoid a lint false
+    positive).
+  - API 35 emulator through the UI, SSH lab as main proxy, host web server
+    showing the client address: Shell → Block while running → route
+    re-applied, shell requests fail; back to Main route → pass; new list
+    "UI list" (`ui.example` → Direct) with a live error for `bad_name`,
+    after the fix `ui.example` exits directly and other hosts through the
+    lab; deleting the "Dead" proxy shows "used by 1 rule", then the list
+    chip reads "Proxy deleted (blocked)", the screen warns, and the running
+    VPN re-applies its route; Home shows the summary and the warning.
+  - Screenshots of the new screens were taken for review; README
+    screenshots are refreshed at the end of IMP-13.
+- Not done here: the acceptance check "app → second proxy shows that
+  proxy's exit IP" needs a second reachable proxy with its own exit; the
+  routing to `proxy-<id>` itself was verified in TASK-236 and by the
+  generator tests.
+- Files changed:
+  - `ui/viewmodel/RoutingViewModel.kt`, `ui/screens/RoutingScreen.kt`,
+    `vpn/routing/InstalledApps.kt` (new); `di/ProxyModule.kt`,
+    `MainActivity.kt`, `ui/screens/HomeScreen.kt`, `ProxyListScreen.kt`,
+    `ui/viewmodel/VpnViewModel.kt`, `service/VpnRuntimeState.kt`,
+    `service/VpnRuntimeController.kt`, `vpn/ProxyVpnService.kt`,
+    `AndroidManifest.xml`, `res/values*/strings.xml`,
+    `docs/qa/manual-vpn-checklist.md`
+  - tests: `RoutingViewModelTest`, `VpnRuntimeStateWarningTest`,
+    `VpnRuntimeControllerTest`, `VpnViewModelTest`
+    (`FakePreferencesDataStore` shared)
 
 ### TASK-240: Built-in Country Presets (IMP-13)
 

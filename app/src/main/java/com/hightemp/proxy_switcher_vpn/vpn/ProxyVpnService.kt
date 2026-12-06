@@ -692,7 +692,12 @@ class ProxyVpnService : VpnService(), ActiveVpnService {
             )) {
                 VpnRuntimeControllerResult.Success -> {
                     activeRouteSelection = routeSelection
-                    VpnRuntimeState.markRunning(runningMessage)
+                    VpnRuntimeState.markRunning(
+                        runningMessage,
+                        warning = runtimeController.unavailableRoutingProxies
+                            .takeIf { it.isNotEmpty() }
+                            ?.let { names -> UserText.of(R.string.routing_warning_unavailable, names.joinToString(", ")) }
+                    )
                     if (restartMonitorOnSuccess) {
                         startUpstreamMonitor(routeSelection)
                     }

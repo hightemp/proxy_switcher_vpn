@@ -18,7 +18,9 @@ data class VpnRuntimeSnapshot(
     val isForegroundServiceActive: Boolean = false,
     val startedAtMillis: Long? = null,
     val statusMessage: UserText? = null,
-    val lastError: UserText? = null
+    val lastError: UserText? = null,
+    /** Non-fatal problem of the running VPN, e.g. a proxy used by routing rules is down. */
+    val warning: UserText? = null
 ) {
     val isRunning: Boolean = status == VpnServiceStatus.RUNNING
 }
@@ -36,13 +38,14 @@ object VpnRuntimeState {
         )
     }
 
-    fun markRunning(message: UserText) {
+    fun markRunning(message: UserText, warning: UserText? = null) {
         _state.value = VpnRuntimeSnapshot(
             status = VpnServiceStatus.RUNNING,
             isForegroundServiceActive = true,
             startedAtMillis = System.currentTimeMillis(),
             statusMessage = message,
-            lastError = null
+            lastError = null,
+            warning = warning
         )
     }
 

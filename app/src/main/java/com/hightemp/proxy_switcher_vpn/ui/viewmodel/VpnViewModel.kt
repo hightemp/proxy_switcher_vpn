@@ -59,6 +59,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -223,6 +224,23 @@ class VpnViewModel @Inject constructor(
         .rules(settingsRepository.settings.map { it.routingEnabled }.distinctUntilChanged())
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RoutingRules())
 
+    /**
+     * Stored rules per proxy id, whatever the master switch and list state:
+     * once enabled, rules of a deleted proxy block traffic.
+     */
+    private val routingRuleCounts: StateFlow<Map<Long, Int>> = routingRepository
+        .rules(flowOf(true))
+        .map { rules ->
+            (rules.apps.values + rules.domainLists.map { it.target } + rules.countryPresets.map { it.target })
+                .mapNotNull { it.proxyIdOrNull }
+                .groupingBy { it }
+                .eachCount()
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Routing rules that point at [proxy]; shown before deleting it. */
+    fun routingRuleCount(proxy: ProxyEntity): Int = routingRuleCounts.value[proxy.id] ?: 0
+
     /** The plan the VPN would use now; feeds the diagnostics row and config preview. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val routingDiagnostics: Flow<RoutingDiagnosticsInput> =
@@ -358,7 +376,7 @@ class VpnViewModel @Inject constructor(
         return when {
             selected && VpnRuntimeState.state.value.isForegroundServiceActive ->
                 ProxyDeleteCheck.BLOCKED_ACTIVE_VPN
-            selected -> ProxyDeleteCheck.NEEDS_CONFIRMATION
+            selected || routingRuleCount(proxy) > 0 -> ProxyDeleteCheck.NEEDS_CONFIRMATION
             else -> ProxyDeleteCheck.ALLOWED
         }
     }
@@ -381,12 +399,13 @@ class VpnViewModel @Inject constructor(
     }
 
     /** Restores a deleted proxy with its id and, if it was selected, the selection. */
-    fun onProxyDeleteUndone(deleted: DeletedProxy) {
+    fun onProxyDeleteUndone(deleted: DeletedProxy, onRestored: () -> Unit = {}) {
         viewModelScope.launch {
             proxyRepository.insertProxy(deleted.proxy)
             if (deleted.wasSelected && settings.value.selectedProxyId == null) {
                 settingsRepository.setSelectedProxyId(deleted.proxy.id)
             }
+            onRestored()
         }
     }
 

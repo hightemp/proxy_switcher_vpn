@@ -247,6 +247,25 @@ class VpnViewModelTest {
     }
 
     @Test
+    fun deletingAProxyUsedByRoutingRulesNeedsConfirmationAndReportsTheCount() = runTest {
+        val routingDao = FakeRoutingDao()
+        val viewModel = newViewModel(routingDao = routingDao)
+        backgroundScope.launch { viewModel.settings.collect() }
+        val used = ProxyEntity(id = 5L, host = "a.example", port = 1080, type = ProxyType.SOCKS5)
+        val unused = ProxyEntity(id = 6L, host = "b.example", port = 1080, type = ProxyType.SOCKS5)
+        val routing = RoutingRepository(routingDao)
+        // Counted even with the master switch off and the list disabled: they block once enabled.
+        routing.setAppTarget("org.telegram", RouteTarget.Proxy(5))
+        routing.addDomainList("Work", RouteTarget.Proxy(5), "corp.example", enabled = false)
+        advanceUntilIdle()
+
+        assertEquals(2, viewModel.routingRuleCount(used))
+        assertEquals(0, viewModel.routingRuleCount(unused))
+        assertEquals(ProxyDeleteCheck.NEEDS_CONFIRMATION, viewModel.proxyDeleteCheck(used))
+        assertEquals(ProxyDeleteCheck.ALLOWED, viewModel.proxyDeleteCheck(unused))
+    }
+
+    @Test
     fun proxyTestRecordsLatencyAndExitInfo() = runTest {
         val checkDao = FakeProxyCheckDao()
         val inspector = FakeInspector(ExitInfo("203.0.113.5", "DE"))
@@ -545,18 +564,20 @@ class VpnViewModelTest {
         fun snapshot(): List<ProxyEntity> = proxies.value
     }
 
-    private class FakePreferencesDataStore : DataStore<Preferences> {
-        private val state = MutableStateFlow(emptyPreferences())
+}
 
-        override val data: Flow<Preferences> = state
+/** In-memory preferences for ViewModel tests. */
+class FakePreferencesDataStore : DataStore<Preferences> {
+    private val state = MutableStateFlow(emptyPreferences())
 
-        override suspend fun updateData(
-            transform: suspend (t: Preferences) -> Preferences
-        ): Preferences {
-            val updated = transform(state.value)
-            state.value = updated
-            return updated
-        }
+    override val data: Flow<Preferences> = state
+
+    override suspend fun updateData(
+        transform: suspend (t: Preferences) -> Preferences
+    ): Preferences {
+        val updated = transform(state.value)
+        state.value = updated
+        return updated
     }
 }
 

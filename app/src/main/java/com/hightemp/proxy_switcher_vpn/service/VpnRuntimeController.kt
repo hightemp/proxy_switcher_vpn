@@ -36,6 +36,11 @@ class VpnRuntimeController @Inject constructor(
     private val proxyTester: ProxyReachabilityTester,
     private val proxyNetworkResolver: ProxyNetworkResolver
 ) {
+    /** Names of proxies used by routing rules that failed their check on the last start. */
+    @Volatile
+    var unavailableRoutingProxies: List<String> = emptyList()
+        private set
+
     suspend fun start(
         routeSelection: VpnRouteSelection,
         stopEngineOnFailure: Boolean = true,
@@ -50,6 +55,7 @@ class VpnRuntimeController @Inject constructor(
         val configGenerator = SingBoxConfigGenerator(
             tunConfig = TunConfig.mvpDefault(bypassLocalNetworks = bypassLocalNetworks)
         )
+        unavailableRoutingProxies = emptyList()
 
         if (routeSelection == VpnRouteSelection.Direct) {
             return startDirect(
@@ -210,6 +216,7 @@ class VpnRuntimeController @Inject constructor(
      */
     private suspend fun probeRoutingProxies(plan: RoutingPlan): RoutingPlan {
         if (plan.proxies.isEmpty()) return plan
+        val unavailable = java.util.Collections.synchronizedList(mutableListOf<String>())
         val probed = coroutineScope {
             plan.proxies.map { (id, planned) ->
                 async {
@@ -220,6 +227,7 @@ class VpnRuntimeController @Inject constructor(
                             plan.domainRoutes.count { it.target.proxyIdOrNull == id }
                         val name = planned.proxy.label?.takeIf { it.isNotBlank() }
                             ?: "${planned.proxy.host}:${planned.proxy.port}"
+                        unavailable += name
                         AppLogger.warning(
                             message = "Routing proxy $name ($rules ${if (rules == 1) "rule" else "rules"}) " +
                                 "is unavailable: ${probe?.message?.english()?.trimEnd('.') ?: "check failed"}. " +
@@ -236,6 +244,7 @@ class VpnRuntimeController @Inject constructor(
                 }
             }.awaitAll()
         }
+        unavailableRoutingProxies = unavailable.sorted()
         return plan.copy(proxies = probed.toMap(LinkedHashMap()))
     }
 
