@@ -458,4 +458,13 @@
     <string name="routing_countries_search">Cerca paesi</string>
     <string name="routing_country_extended">elenco di siti esteso</string>
     <string name="routing_target_off">Disattivato</string>
+    <string name="proxy_export_include_routing">Includi le regole di instradamento</string>
+    <string name="proxy_export_routing_note">I file con regole di instradamento possono essere importati solo da questa app, non dal Proxy Switcher originale.</string>
+    <string name="routing_import_title">Importare le regole di instradamento?</string>
+    <string name="routing_import_body">Il file contiene anche regole di instradamento. «Unisci» mantiene le tue regole e sovrascrive quelle con la stessa app, nome di elenco o paese. «Sostituisci» elimina prima le regole attuali.</string>
+    <string name="routing_import_merge">Unisci</string>
+    <string name="routing_import_replace">Sostituisci</string>
+    <string name="routing_import_skip">Salta</string>
+    <string name="routing_import_done">Regole di instradamento importate.</string>
+    <string name="routing_import_done_unmatched">Regole di instradamento importate. Regole senza proxy trovato (ora bloccano il traffico): %1$d.</string>
 </resources>

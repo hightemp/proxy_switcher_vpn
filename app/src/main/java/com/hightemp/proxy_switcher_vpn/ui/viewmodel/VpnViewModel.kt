@@ -1,5 +1,7 @@
 package com.hightemp.proxy_switcher_vpn.ui.viewmodel
 
+import com.hightemp.proxy_switcher_vpn.utils.RoutingExport
+import com.hightemp.proxy_switcher_vpn.utils.TransferredRouting
 import com.hightemp.proxy_switcher_vpn.data.repository.RoutingRepository
 import com.hightemp.proxy_switcher_vpn.vpn.diagnostics.RoutingDiagnosticsInput
 import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlan
@@ -511,8 +513,40 @@ class VpnViewModel @Inject constructor(
         }
     }
 
-    fun exportProxiesToText(includeSecrets: Boolean): String =
-        ProxyTransfer.export(proxyList.value, includeSecrets)
+    /** Stored rules with the master switch, kept current for export. */
+    private val exportableRouting: StateFlow<RoutingExport> = combine(
+        routingRepository.rules(settingsRepository.settings.map { it.routingEnabled }),
+        settingsRepository.settings.map { it.bypassLocalNetworks }
+    ) { rules, bypass -> RoutingExport(rules, bypass) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, RoutingExport(RoutingRules(), true))
+
+    /** Routing rules of the last imported file, waiting for replace/merge/skip. */
+    private var pendingRoutingImport: TransferredRouting? = null
+
+    /** With [includeRouting] the file is the object form that only this app reads. */
+    fun exportProxiesToText(includeSecrets: Boolean, includeRouting: Boolean = false): String =
+        ProxyTransfer.export(
+            proxyList.value,
+            includeSecrets,
+            routing = exportableRouting.value.takeIf { includeRouting }
+        )
+
+    /**
+     * Applies the routing rules of the last import: [replace] true replaces
+     * all rules, false merges, null skips them. Reports how many rules
+     * pointed to proxies that were not found (they now block).
+     */
+    fun applyRoutingImport(replace: Boolean?, onDone: (unmatched: Int) -> Unit = {}) {
+        val routing = pendingRoutingImport ?: return
+        pendingRoutingImport = null
+        if (replace == null) return
+        viewModelScope.launch {
+            val unmatched = routingRepository.importRules(routing, replace, proxyRepository.getAllProxies().first())
+            settingsRepository.setRoutingEnabled(routing.enabled)
+            settingsRepository.setBypassLocalNetworks(routing.bypassLocalNetworks)
+            onDone(unmatched)
+        }
+    }
 
     fun fetchSshHostKey(host: String, port: Int, onResult: (SshHostKeyResult) -> Unit) {
         viewModelScope.launch {
@@ -522,13 +556,14 @@ class VpnViewModel @Inject constructor(
 
     fun importProxiesFromText(
         text: String,
-        onResult: (importedCount: Int, errorMessage: UserText?) -> Unit
+        onResult: (importedCount: Int, errorMessage: UserText?, hasRouting: Boolean) -> Unit
     ) {
         val result = ProxyTransfer.import(text)
         if (!result.isSuccess) {
-            onResult(0, result.errorMessage)
+            onResult(0, result.errorMessage, false)
             return
         }
+        pendingRoutingImport = result.routing
         viewModelScope.launch {
             result.proxies.forEach { proxy ->
                 proxyRepository.insertProxy(proxy.copy(id = 0L))
@@ -539,7 +574,7 @@ class VpnViewModel @Inject constructor(
                     lastError = null
                 )
             }
-            onResult(result.proxies.size, null)
+            onResult(result.proxies.size, null, result.routing != null)
         }
     }
 

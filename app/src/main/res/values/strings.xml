@@ -465,4 +465,13 @@
     <string name="routing_countries_search">Search countries</string>
     <string name="routing_country_extended">extended site list</string>
     <string name="routing_target_off">Off</string>
+    <string name="proxy_export_include_routing">Include routing rules</string>
+    <string name="proxy_export_routing_note">Files with routing rules can be imported only by this app, not by the original Proxy Switcher.</string>
+    <string name="routing_import_title">Import routing rules?</string>
+    <string name="routing_import_body">The file also contains routing rules. Merge keeps your rules and overwrites those with the same app, list name or country. Replace deletes your current rules first.</string>
+    <string name="routing_import_merge">Merge</string>
+    <string name="routing_import_replace">Replace</string>
+    <string name="routing_import_skip">Skip</string>
+    <string name="routing_import_done">Routing rules imported.</string>
+    <string name="routing_import_done_unmatched">Routing rules imported. Rules whose proxy was not found now block traffic: %1$d.</string>
 </resources>

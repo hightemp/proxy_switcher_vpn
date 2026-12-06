@@ -452,4 +452,13 @@
     <string name="routing_countries_search">国・地域を検索</string>
     <string name="routing_country_extended">拡張サイトリスト</string>
     <string name="routing_target_off">オフ</string>
+    <string name="proxy_export_include_routing">ルーティングルールを含める</string>
+    <string name="proxy_export_routing_note">ルーティングルールを含むファイルは、このアプリでのみ読み込めます（元の Proxy Switcher では不可）。</string>
+    <string name="routing_import_title">ルーティングルールを読み込みますか？</string>
+    <string name="routing_import_body">このファイルにはルーティングルールも含まれています。「統合」は現在のルールを残し、同じアプリ・リスト名・国のルールを上書きします。「置換」は先に現在のルールを削除します。</string>
+    <string name="routing_import_merge">統合</string>
+    <string name="routing_import_replace">置換</string>
+    <string name="routing_import_skip">スキップ</string>
+    <string name="routing_import_done">ルーティングルールを読み込みました。</string>
+    <string name="routing_import_done_unmatched">ルーティングルールを読み込みました。プロキシが見つからないルール（通信をブロック）: %1$d 件。</string>
 </resources>

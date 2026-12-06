@@ -150,7 +150,7 @@
 
 ## P2. Функциональность из roadmap
 
-### IMP-13. Маршрутизация: приложения, домены, страны, LAN (TASK-236…241, TASK-238 split into 238.1–238.4)
+### ✅ IMP-13. Маршрутизация: приложения, домены, страны, LAN — сделано (TASK-236…241)
 
 - Факт: sing-box 1.13.13 умеет правила `package_name`, `domain`,
   `domain_suffix`, `domain_keyword`, `domain_regex` (RE2), `rule_set`

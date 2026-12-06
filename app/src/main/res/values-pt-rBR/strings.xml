@@ -458,4 +458,13 @@
     <string name="routing_countries_search">Buscar países</string>
     <string name="routing_country_extended">lista ampliada de sites</string>
     <string name="routing_target_off">Desativado</string>
+    <string name="proxy_export_include_routing">Incluir regras de roteamento</string>
+    <string name="proxy_export_routing_note">Arquivos com regras de roteamento só podem ser importados por este app, não pelo Proxy Switcher original.</string>
+    <string name="routing_import_title">Importar regras de roteamento?</string>
+    <string name="routing_import_body">O arquivo também contém regras de roteamento. “Mesclar” mantém suas regras e substitui as que têm o mesmo app, nome de lista ou país. “Substituir” exclui primeiro as regras atuais.</string>
+    <string name="routing_import_merge">Mesclar</string>
+    <string name="routing_import_replace">Substituir</string>
+    <string name="routing_import_skip">Pular</string>
+    <string name="routing_import_done">Regras de roteamento importadas.</string>
+    <string name="routing_import_done_unmatched">Regras de roteamento importadas. Regras cujo proxy não foi encontrado (agora bloqueiam o tráfego): %1$d.</string>
 </resources>

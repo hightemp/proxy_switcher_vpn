@@ -458,4 +458,13 @@
     <string name="routing_countries_search">Rechercher un pays</string>
     <string name="routing_country_extended">liste de sites étendue</string>
     <string name="routing_target_off">Désactivé</string>
+    <string name="proxy_export_include_routing">Inclure les règles de routage</string>
+    <string name="proxy_export_routing_note">Les fichiers avec règles de routage ne peuvent être importés que par cette appli, pas par le Proxy Switcher d’origine.</string>
+    <string name="routing_import_title">Importer les règles de routage ?</string>
+    <string name="routing_import_body">Le fichier contient aussi des règles de routage. « Fusionner » conserve vos règles et remplace celles ayant la même appli, le même nom de liste ou le même pays. « Remplacer » supprime d’abord vos règles actuelles.</string>
+    <string name="routing_import_merge">Fusionner</string>
+    <string name="routing_import_replace">Remplacer</string>
+    <string name="routing_import_skip">Ignorer</string>
+    <string name="routing_import_done">Règles de routage importées.</string>
+    <string name="routing_import_done_unmatched">Règles de routage importées. Règles dont le proxy est introuvable (elles bloquent le trafic) : %1$d.</string>
 </resources>

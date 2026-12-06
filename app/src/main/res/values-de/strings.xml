@@ -455,4 +455,13 @@
     <string name="routing_countries_search">Länder suchen</string>
     <string name="routing_country_extended">erweiterte Websiteliste</string>
     <string name="routing_target_off">Aus</string>
+    <string name="proxy_export_include_routing">Routing-Regeln einschließen</string>
+    <string name="proxy_export_routing_note">Dateien mit Routing-Regeln kann nur diese App importieren, nicht der ursprüngliche Proxy Switcher.</string>
+    <string name="routing_import_title">Routing-Regeln importieren?</string>
+    <string name="routing_import_body">Die Datei enthält auch Routing-Regeln. „Zusammenführen“ behält Ihre Regeln und überschreibt die mit gleicher App, gleichem Listennamen oder Land. „Ersetzen“ löscht zuerst Ihre aktuellen Regeln.</string>
+    <string name="routing_import_merge">Zusammenführen</string>
+    <string name="routing_import_replace">Ersetzen</string>
+    <string name="routing_import_skip">Überspringen</string>
+    <string name="routing_import_done">Routing-Regeln importiert.</string>
+    <string name="routing_import_done_unmatched">Routing-Regeln importiert. Regeln ohne gefundenen Proxy blockieren jetzt den Datenverkehr: %1$d.</string>
 </resources>

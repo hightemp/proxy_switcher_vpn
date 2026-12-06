@@ -452,4 +452,13 @@
     <string name="routing_countries_search">국가 검색</string>
     <string name="routing_country_extended">확장 사이트 목록</string>
     <string name="routing_target_off">끄기</string>
+    <string name="proxy_export_include_routing">라우팅 규칙 포함</string>
+    <string name="proxy_export_routing_note">라우팅 규칙이 포함된 파일은 이 앱에서만 가져올 수 있으며 원래 Proxy Switcher에서는 불가능합니다.</string>
+    <string name="routing_import_title">라우팅 규칙을 가져올까요?</string>
+    <string name="routing_import_body">이 파일에는 라우팅 규칙도 있습니다. \'병합\'은 기존 규칙을 유지하고 같은 앱, 목록 이름, 국가의 규칙을 덮어씁니다. \'바꾸기\'는 현재 규칙을 먼저 삭제합니다.</string>
+    <string name="routing_import_merge">병합</string>
+    <string name="routing_import_replace">바꾸기</string>
+    <string name="routing_import_skip">건너뛰기</string>
+    <string name="routing_import_done">라우팅 규칙을 가져왔습니다.</string>
+    <string name="routing_import_done_unmatched">라우팅 규칙을 가져왔습니다. 프록시를 찾지 못한 규칙(이제 트래픽 차단): %1$d개.</string>
 </resources>

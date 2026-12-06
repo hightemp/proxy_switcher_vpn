@@ -55,6 +55,18 @@ class FakeRoutingDao : RoutingDao {
         presets.value = presets.value.filterNot { it.code == code }
     }
 
+    override suspend fun clearAppRules() {
+        apps.value = emptyList()
+    }
+
+    override suspend fun clearDomainLists() {
+        lists.value = emptyList()
+    }
+
+    override suspend fun clearCountryPresets() {
+        presets.value = emptyList()
+    }
+
     override suspend fun countRulesUsingProxy(proxyId: Long): Int =
         apps.value.count { it.targetProxyId == proxyId && it.targetKind == RouteTargetKind.PROXY } +
             lists.value.count { it.targetProxyId == proxyId && it.targetKind == RouteTargetKind.PROXY } +

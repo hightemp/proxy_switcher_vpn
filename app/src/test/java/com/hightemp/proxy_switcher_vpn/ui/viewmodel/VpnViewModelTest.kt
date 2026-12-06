@@ -47,6 +47,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -156,7 +157,7 @@ class VpnViewModelTest {
                   }
                 ]
             """.trimIndent()
-        ) { count, error ->
+        ) { count, error, _ ->
             importedCount = count
             errorMessage = error
         }
@@ -178,7 +179,7 @@ class VpnViewModelTest {
         var importedCount = -1
         var errorMessage: UserText? = null
 
-        viewModel.importProxiesFromText("not-json") { count, error ->
+        viewModel.importProxiesFromText("not-json") { count, error, _ ->
             importedCount = count
             errorMessage = error
         }
@@ -265,6 +266,46 @@ class VpnViewModelTest {
         assertEquals(0, viewModel.routingRuleCount(unused))
         assertEquals(ProxyDeleteCheck.NEEDS_CONFIRMATION, viewModel.proxyDeleteCheck(used))
         assertEquals(ProxyDeleteCheck.ALLOWED, viewModel.proxyDeleteCheck(unused))
+    }
+
+    @Test
+    fun routingRulesTravelThroughExportAndImport() = runTest {
+        val dataStore = FakePreferencesDataStore()
+        val routingDao = FakeRoutingDao()
+        val proxyDao = FakeProxyDao()
+        val source = newViewModel(proxyDao = proxyDao, dataStore = dataStore, routingDao = routingDao)
+        backgroundScope.launch { source.proxyList.collect() }
+        proxyDao.insertProxy(ProxyEntity(id = 5, host = "second.example", port = 1080, type = ProxyType.SOCKS5, password = "pw"))
+        RoutingRepository(routingDao).setAppTarget("org.telegram", RouteTarget.Proxy(5))
+        SettingsRepository(dataStore).setRoutingEnabled(true)
+        advanceUntilIdle()
+
+        assertFalse(source.exportProxiesToText(includeSecrets = true, includeRouting = false).contains("routing"))
+        val text = source.exportProxiesToText(includeSecrets = false, includeRouting = true)
+        assertTrue(text.contains("\"routing\""))
+        assertFalse(text.contains("pw"))
+
+        // A fresh install imports the file: proxy first, then the rules point at its new id.
+        val targetDataStore = FakePreferencesDataStore()
+        val targetRouting = FakeRoutingDao()
+        val target = newViewModel(dataStore = targetDataStore, routingDao = targetRouting)
+        var hasRouting = false
+        target.importProxiesFromText(text) { count, error, routing ->
+            assertEquals(1, count)
+            assertNull(error)
+            hasRouting = routing
+        }
+        advanceUntilIdle()
+        assertTrue(hasRouting)
+
+        var unmatched = -1
+        target.applyRoutingImport(replace = true) { unmatched = it }
+        advanceUntilIdle()
+
+        assertEquals(0, unmatched)
+        val rules = RoutingRepository(targetRouting).rules(kotlinx.coroutines.flow.flowOf(true)).first()
+        assertTrue(rules.apps.getValue("org.telegram") is RouteTarget.Proxy)
+        assertTrue(SettingsRepository(targetDataStore).settings.first().routingEnabled)
     }
 
     @Test

@@ -461,4 +461,13 @@
     <string name="routing_countries_search">Поиск стран</string>
     <string name="routing_country_extended">расширенный список сайтов</string>
     <string name="routing_target_off">Выкл.</string>
+    <string name="proxy_export_include_routing">Включить правила маршрутизации</string>
+    <string name="proxy_export_routing_note">Файл с правилами маршрутизации сможет импортировать только это приложение, а не исходный Proxy Switcher.</string>
+    <string name="routing_import_title">Импортировать правила маршрутизации?</string>
+    <string name="routing_import_body">Файл содержит и правила маршрутизации. «Объединить» сохранит ваши правила и перезапишет совпадающие по приложению, названию списка или стране. «Заменить» сначала удалит текущие правила.</string>
+    <string name="routing_import_merge">Объединить</string>
+    <string name="routing_import_replace">Заменить</string>
+    <string name="routing_import_skip">Пропустить</string>
+    <string name="routing_import_done">Правила маршрутизации импортированы.</string>
+    <string name="routing_import_done_unmatched">Правила маршрутизации импортированы. Правил, для которых не нашёлся прокси (теперь блокируют трафик): %1$d.</string>
 </resources>

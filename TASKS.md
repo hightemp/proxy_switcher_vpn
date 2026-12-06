@@ -3721,9 +3721,9 @@ Decisions (agreed with the user on 2026-10-20):
     `RoutingPlanBuilderTest`, `RoutingViewModelTest`, `VpnViewModelTest`,
     androidTest `CountryRuleSetCheckTest`, `RoutingConfigCheckTest`
 
-### TASK-241: Export And Import Routing Rules (IMP-13)
+### ✅ TASK-241: Export And Import Routing Rules (IMP-13)
 
-- Status: pending
+- Status: done
 - Goal: Include routing rules in the JSON export/import.
 - Implementation notes:
   - `ProxyTransfer` format gets a `routing` section (master switch, LAN
@@ -3745,6 +3745,44 @@ Decisions (agreed with the user on 2026-10-20):
 - Dependencies:
   - TASK-238.1
 - Estimated risk: low-medium
+- Result (test-first):
+  - `utils/RoutingTransfer.kt`: `RoutingExport`, `ProxyRef`
+    (type/host/port/username; host compared case-insensitively),
+    `TransferTarget` (Direct / Block / Proxy with a nullable ref for a proxy
+    already deleted at export), JSON encode/decode of the `routing` section
+    (master switch, LAN option, apps, domain lists, countries; no secrets).
+  - `ProxyTransfer.export(..., routing)`: without routing the plain array
+    stays byte-identical (compatible with the reference app); with routing
+    the file is `{"proxies": [...], "routing": {...}}`. Import reads both;
+    a routing-only file with no proxies is accepted.
+  - `RoutingRepository.importRules(replace)`: replace clears all rules;
+    merge overwrites by package / list name / country code and keeps the
+    rest; unmatched or deleted proxy references become Block and are
+    counted.
+  - `VpnViewModel`: `exportProxiesToText(includeSecrets, includeRouting)`,
+    import keeps the routing section pending and reports it,
+    `applyRoutingImport(replace | merge | skip)` also sets the master switch
+    and the LAN option; a running VPN re-applies its route afterwards.
+  - UI: export switch "Include routing rules" (off by default) with a note
+    that only this app reads such files; after importing a file with rules a
+    dialog asks Merge / Replace / Skip and a toast reports rules that now
+    block. 9 strings in 12 locales.
+- Verification:
+  - Unit: 327 tests pass (7 new: format round trip without secrets, plain
+    array unchanged, array import without routing, routing-only file,
+    replace and merge with reference resolution, ViewModel export → fresh
+    import → apply). `lintDebug`: no new issues.
+  - API 35 emulator: export with the switch shows the object form; copying
+    it, importing it from "From JSON" opens the Merge / Replace / Skip
+    dialog; Replace recreates the lists and the running VPN re-applies its
+    route.
+- Files changed:
+  - `utils/RoutingTransfer.kt` (new), `utils/ProxyTransfer.kt`,
+    `data/local/RoutingDao.kt`, `data/repository/RoutingRepository.kt`,
+    `ui/viewmodel/VpnViewModel.kt`, `ui/screens/ProxyListScreen.kt`,
+    `MainActivity.kt`, `res/values*/strings.xml`
+  - tests: `RoutingTransferTest`, `RoutingRepositoryTest`,
+    `VpnViewModelTest`, `data/local/FakeRoutingDao`
 
 ## Phase 20: Post-MVP Improvements
 

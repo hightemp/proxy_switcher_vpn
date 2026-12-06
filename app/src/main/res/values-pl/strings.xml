@@ -461,4 +461,13 @@
     <string name="routing_countries_search">Szukaj krajów</string>
     <string name="routing_country_extended">rozszerzona lista witryn</string>
     <string name="routing_target_off">Wył.</string>
+    <string name="proxy_export_include_routing">Dołącz reguły routingu</string>
+    <string name="proxy_export_routing_note">Pliki z regułami routingu może zaimportować tylko ta aplikacja, a nie oryginalny Proxy Switcher.</string>
+    <string name="routing_import_title">Zaimportować reguły routingu?</string>
+    <string name="routing_import_body">Plik zawiera też reguły routingu. „Scal” zachowa Twoje reguły i nadpisze te o tej samej aplikacji, nazwie listy lub kraju. „Zastąp” najpierw usunie bieżące reguły.</string>
+    <string name="routing_import_merge">Scal</string>
+    <string name="routing_import_replace">Zastąp</string>
+    <string name="routing_import_skip">Pomiń</string>
+    <string name="routing_import_done">Zaimportowano reguły routingu.</string>
+    <string name="routing_import_done_unmatched">Zaimportowano reguły routingu. Reguły bez znalezionego proxy (teraz blokują ruch): %1$d.</string>
 </resources>

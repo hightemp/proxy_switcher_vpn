@@ -104,9 +104,11 @@ fun ProxyListScreen(
     onSelectProxy: (ProxyEntity) -> Unit,
     onDeleteProxy: (ProxyEntity, (DeletedProxy) -> Unit) -> Unit,
     onTestProxy: (ProxyEntity) -> Unit,
-    onExportProxies: (includeSecrets: Boolean) -> String,
-    onImportProxies: (String, (Int, UserText?) -> Unit) -> Unit,
+    onExportProxies: (includeSecrets: Boolean, includeRouting: Boolean) -> String,
+    onImportProxies: (String, (Int, UserText?, Boolean) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    /** true replaces routing rules, false merges, null skips; reports rules that now block. */
+    onApplyRoutingImport: (Boolean?, (Int) -> Unit) -> Unit = { _, _ -> },
     proxyDeleteCheck: (ProxyEntity) -> ProxyDeleteCheck = { ProxyDeleteCheck.ALLOWED },
     routingRuleCount: (ProxyEntity) -> Int = { 0 },
     onUndoDeleteProxy: (DeletedProxy) -> Unit = {},
@@ -160,7 +162,9 @@ fun ProxyListScreen(
         ProxyListQuery.apply(proxies, proxyChecks, query, sort, groupFilter)
     }
     var exportText by remember { mutableStateOf("") }
-    val showImportResult = { count: Int, error: UserText? ->
+    var routingImportPending by remember { mutableStateOf(false) }
+    val showImportResult = { count: Int, error: UserText?, hasRouting: Boolean ->
+        if (hasRouting) routingImportPending = true
         if (error != null) {
             Toast.makeText(context, error.resolve(context), Toast.LENGTH_LONG).show()
         } else {
@@ -384,9 +388,42 @@ fun ProxyListScreen(
 
     if (showExportDialog) {
         ExportProxyDialog(
-            exportText = { includeSecrets -> onExportProxies(includeSecrets).also { exportText = it } },
+            exportText = { includeSecrets, includeRouting ->
+                onExportProxies(includeSecrets, includeRouting).also { exportText = it }
+            },
             onDismiss = { showExportDialog = false },
             onSaveToFile = { saveFileLauncher.launch("proxies.json") }
+        )
+    }
+
+    if (routingImportPending) {
+        val finish = { replace: Boolean? ->
+            routingImportPending = false
+            onApplyRoutingImport(replace) { unmatched ->
+                Toast.makeText(
+                    context,
+                    if (unmatched > 0) {
+                        context.getString(R.string.routing_import_done_unmatched, unmatched)
+                    } else {
+                        context.getString(R.string.routing_import_done)
+                    },
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { finish(null) },
+            title = { Text(stringResource(R.string.routing_import_title)) },
+            text = { Text(stringResource(R.string.routing_import_body)) },
+            confirmButton = {
+                Row {
+                    TextButton(onClick = { finish(false) }) { Text(stringResource(R.string.routing_import_merge)) }
+                    TextButton(onClick = { finish(true) }) { Text(stringResource(R.string.routing_import_replace)) }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { finish(null) }) { Text(stringResource(R.string.routing_import_skip)) }
+            }
         )
     }
 
@@ -394,8 +431,8 @@ fun ProxyListScreen(
         ImportProxyDialog(
             onDismiss = { showImportDialog = false },
             onImportText = { text ->
-                onImportProxies(text) { count, error ->
-                    showImportResult(count, error)
+                onImportProxies(text) { count, error, hasRouting ->
+                    showImportResult(count, error, hasRouting)
                     if (error == null) {
                         showImportDialog = false
                     }
@@ -411,14 +448,15 @@ fun ProxyListScreen(
 
 @Composable
 private fun ExportProxyDialog(
-    exportText: (includeSecrets: Boolean) -> String,
+    exportText: (includeSecrets: Boolean, includeRouting: Boolean) -> String,
     onDismiss: () -> Unit,
     onSaveToFile: () -> Unit
 ) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var includeSecrets by remember { mutableStateOf(true) }
-    val text = remember(includeSecrets) { exportText(includeSecrets) }
+    var includeRouting by remember { mutableStateOf(false) }
+    val text = remember(includeSecrets, includeRouting) { exportText(includeSecrets, includeRouting) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -442,6 +480,25 @@ private fun ExportProxyDialog(
                         text = stringResource(R.string.proxy_export_warning),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.proxy_export_include_routing),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(checked = includeRouting, onCheckedChange = { includeRouting = it })
+                }
+                if (includeRouting) {
+                    Text(
+                        text = stringResource(R.string.proxy_export_routing_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 OutlinedTextField(
@@ -851,8 +908,8 @@ private fun ProxyListScreenPreview() {
             onSelectProxy = {},
             onDeleteProxy = { _, _ -> },
             onTestProxy = {},
-            onExportProxies = { "[]" },
-            onImportProxies = { _, onResult -> onResult(0, null) }
+            onExportProxies = { _, _ -> "[]" },
+            onImportProxies = { _, onResult -> onResult(0, null, false) }
         )
     }
 }

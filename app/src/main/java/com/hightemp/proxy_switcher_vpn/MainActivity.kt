@@ -221,6 +221,12 @@ class MainActivity : AppCompatActivity() {
                             onTestProxy = viewModel::onProxyTestRequested,
                             onExportProxies = viewModel::exportProxiesToText,
                             onImportProxies = viewModel::importProxiesFromText,
+                            onApplyRoutingImport = { replace, onDone ->
+                                viewModel.applyRoutingImport(replace) { unmatched ->
+                                    onDone(unmatched)
+                                    if (VpnRuntimeState.state.value.isForegroundServiceActive) reapplyProxyVpnRoute()
+                                }
+                            },
                             onImportLines = { navController.navigate("import_lines") },
                             sort = ProxySort.entries.firstOrNull { it.name == settings.proxyListSort }
                                 ?: ProxySort.NEWEST,

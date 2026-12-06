@@ -22,6 +22,9 @@ import kotlinx.serialization.json.put
  * optional username/password/label, and isEnabled. The optional `group`,
  * `privateKey`, `privateKeyPassphrase` and `hostKey` fields are specific to
  * this app; the reference app ignores them.
+ *
+ * With routing rules the file becomes `{"proxies": [...], "routing": {...}}`
+ * (IMP-13); the reference app cannot read that form, so routing is opt-in.
  */
 object ProxyTransfer {
     private val json = Json {
@@ -30,7 +33,11 @@ object ProxyTransfer {
     }
 
     /** With [includeSecrets] off, passwords, private keys and passphrases are left out. */
-    fun export(proxies: List<ProxyEntity>, includeSecrets: Boolean = true): String {
+    fun export(
+        proxies: List<ProxyEntity>,
+        includeSecrets: Boolean = true,
+        routing: RoutingExport? = null
+    ): String {
         val array = buildJsonArray {
             proxies.forEach { proxy ->
                 add(
@@ -52,12 +59,19 @@ object ProxyTransfer {
                 )
             }
         }
-        return json.encodeToString(JsonElement.serializer(), array)
+        if (routing == null) return json.encodeToString(JsonElement.serializer(), array)
+        val root = buildJsonObject {
+            put("proxies", array)
+            put("routing", RoutingTransferJson.encode(routing, proxies))
+        }
+        return json.encodeToString(JsonElement.serializer(), root)
     }
 
     data class ImportResult(
         val proxies: List<ProxyEntity>,
-        val errorMessage: UserText? = null
+        val errorMessage: UserText? = null,
+        /** Present only in files exported with routing rules. */
+        val routing: TransferredRouting? = null
     ) {
         val isSuccess: Boolean get() = errorMessage == null
     }
@@ -70,15 +84,17 @@ object ProxyTransfer {
 
         return runCatching {
             val element = json.parseToJsonElement(trimmed)
+            val routing = (element as? JsonObject)?.get("routing")?.let(RoutingTransferJson::decode)
             val array = element as? JsonArray
+                ?: (element as? JsonObject)?.get("proxies") as? JsonArray
                 ?: return ImportResult(emptyList(), UserText.of(R.string.import_error_not_array))
             val proxies = array.mapNotNull { proxyElement ->
                 (proxyElement as? JsonObject)?.toProxyEntity()
             }
-            if (proxies.isEmpty()) {
+            if (proxies.isEmpty() && routing == null) {
                 ImportResult(emptyList(), UserText.of(R.string.import_error_no_proxies))
             } else {
-                ImportResult(proxies)
+                ImportResult(proxies, routing = routing)
             }
         }.getOrElse { error ->
             ImportResult(

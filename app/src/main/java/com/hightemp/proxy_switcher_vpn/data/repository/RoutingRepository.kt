@@ -1,9 +1,12 @@
 package com.hightemp.proxy_switcher_vpn.data.repository
 
+import com.hightemp.proxy_switcher_vpn.data.local.ProxyEntity
 import com.hightemp.proxy_switcher_vpn.data.local.RouteAppRuleEntity
 import com.hightemp.proxy_switcher_vpn.data.local.RouteCountryPresetEntity
 import com.hightemp.proxy_switcher_vpn.data.local.RouteDomainListEntity
 import com.hightemp.proxy_switcher_vpn.data.local.RoutingDao
+import com.hightemp.proxy_switcher_vpn.utils.TransferTarget
+import com.hightemp.proxy_switcher_vpn.utils.TransferredRouting
 import com.hightemp.proxy_switcher_vpn.vpn.routing.CountryPresetRule
 import com.hightemp.proxy_switcher_vpn.vpn.routing.DomainListRule
 import com.hightemp.proxy_switcher_vpn.vpn.routing.RouteTarget
@@ -88,6 +91,42 @@ class RoutingRepository @Inject constructor(
                 RouteCountryPresetEntity(normalized, enabled, target.kind, target.proxyIdOrNull)
             )
         }
+    }
+
+    /**
+     * Applies rules from a JSON import. [replace] clears all rules first;
+     * otherwise apps, lists and countries with the same package, name or code
+     * are overwritten and the rest is kept. A proxy reference that matches no
+     * proxy in [proxies] becomes Block. Returns how many rules that affected.
+     */
+    suspend fun importRules(routing: TransferredRouting, replace: Boolean, proxies: List<ProxyEntity>): Int {
+        var unmatched = 0
+        fun resolve(target: TransferTarget): RouteTarget = when (target) {
+            TransferTarget.Direct -> RouteTarget.Direct
+            TransferTarget.Block -> RouteTarget.Block
+            is TransferTarget.Proxy -> target.ref
+                ?.let { ref -> proxies.firstOrNull(ref::matches) }
+                ?.let { RouteTarget.Proxy(it.id) }
+                ?: RouteTarget.Block.also { unmatched++ }
+        }
+        if (replace) {
+            routingDao.clearAppRules()
+            routingDao.clearDomainLists()
+            routingDao.clearCountryPresets()
+        }
+        routing.apps.forEach { (packageName, target) -> setAppTarget(packageName, resolve(target)) }
+        val existing = routingDao.domainLists().first().associateBy { it.name }
+        routing.domainLists.forEach { list ->
+            val target = resolve(list.target)
+            val current = existing[list.name]
+            if (current == null) {
+                addDomainList(list.name, target, list.rules, list.enabled)
+            } else {
+                updateDomainList(DomainListRule(current.id, list.name, list.enabled, target, list.rules))
+            }
+        }
+        routing.countries.forEach { country -> setCountryPreset(country.code, country.enabled, resolve(country.target)) }
+        return unmatched
     }
 
     /** Rules that point at [proxyId]; shown before the proxy is deleted. */

@@ -49,6 +49,15 @@ interface RoutingDao {
     @Query("DELETE FROM route_country_presets WHERE code = :code")
     suspend fun deleteCountryPreset(code: String)
 
+    @Query("DELETE FROM route_app_rules")
+    suspend fun clearAppRules()
+
+    @Query("DELETE FROM route_domain_lists")
+    suspend fun clearDomainLists()
+
+    @Query("DELETE FROM route_country_presets")
+    suspend fun clearCountryPresets()
+
     @Query(
         "SELECT (SELECT COUNT(*) FROM route_app_rules WHERE targetKind = 'PROXY' AND targetProxyId = :proxyId) + " +
             "(SELECT COUNT(*) FROM route_domain_lists WHERE targetKind = 'PROXY' AND targetProxyId = :proxyId) + " +

@@ -458,4 +458,13 @@
     <string name="routing_countries_search">Buscar países</string>
     <string name="routing_country_extended">lista ampliada de sitios</string>
     <string name="routing_target_off">Desactivado</string>
+    <string name="proxy_export_include_routing">Incluir reglas de enrutamiento</string>
+    <string name="proxy_export_routing_note">Los archivos con reglas de enrutamiento solo puede importarlos esta app, no el Proxy Switcher original.</string>
+    <string name="routing_import_title">¿Importar reglas de enrutamiento?</string>
+    <string name="routing_import_body">El archivo también contiene reglas de enrutamiento. «Combinar» conserva tus reglas y sobrescribe las de la misma app, nombre de lista o país. «Reemplazar» elimina primero tus reglas actuales.</string>
+    <string name="routing_import_merge">Combinar</string>
+    <string name="routing_import_replace">Reemplazar</string>
+    <string name="routing_import_skip">Omitir</string>
+    <string name="routing_import_done">Reglas de enrutamiento importadas.</string>
+    <string name="routing_import_done_unmatched">Reglas de enrutamiento importadas. Reglas cuyo proxy no se encontró (ahora bloquean el tráfico): %1$d.</string>
 </resources>

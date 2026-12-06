@@ -452,4 +452,13 @@
     <string name="routing_countries_search">搜索国家/地区</string>
     <string name="routing_country_extended">扩展网站列表</string>
     <string name="routing_target_off">关闭</string>
+    <string name="proxy_export_include_routing">包含路由规则</string>
+    <string name="proxy_export_routing_note">包含路由规则的文件只能由本应用导入，原版 Proxy Switcher 无法导入。</string>
+    <string name="routing_import_title">导入路由规则？</string>
+    <string name="routing_import_body">该文件还包含路由规则。“合并”会保留你的规则，并覆盖应用、列表名称或国家相同的规则。“替换”会先删除当前规则。</string>
+    <string name="routing_import_merge">合并</string>
+    <string name="routing_import_replace">替换</string>
+    <string name="routing_import_skip">跳过</string>
+    <string name="routing_import_done">已导入路由规则。</string>
+    <string name="routing_import_done_unmatched">已导入路由规则。未找到代理的规则（现在会阻止流量）：%1$d 条。</string>
 </resources>
