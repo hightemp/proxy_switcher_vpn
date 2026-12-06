@@ -3089,45 +3089,83 @@ Decisions (agreed with the user on 2026-10-20):
   - SSH keys are stored like passwords (plaintext Room, see IMP-01); release
     notice bundling (license audit item 2) is still open.
 
-### TASK-236: Validate sing-box Routing Rules On Android (IMP-13)
+### ✅ TASK-236: Validate sing-box Routing Rules On Android (IMP-13)
 
-- Status: pending
+- Status: done
 - Goal: Prove the routing building blocks in libbox 1.13.13 on a device
   before the routing model is built, and pick the country data source.
 - Decisions: see IMP-13 in `docs/IMPROVEMENT_PLAN.md` (agreed 2026-12-06).
-- Checks (throwaway config/prototype, not committed):
-  - Several proxy outbounds at once (`proxy`, `proxy-<id>`, `direct`,
-    reject) with `final` = main route; each outbound protected, no loops.
-  - `package_name` rule on API 35 (`findConnectionOwner`) and API 24–28
-    (procfs); cost per connection and whether sing-box caches lookups.
-  - `exclude_package` in the tun inbound reaches `TunOptions` and
-    `addDisallowedApplication` keeps the excluded app working off-VPN.
-  - `domain_suffix` boundary (`example.com` matches `a.example.com`, not
-    `badexample.com`), `domain_keyword`, `domain_regex` on sniffed TLS SNI
-    and HTTP Host; what happens without SNI (ECH, raw TCP).
-  - DNS rules: per-domain server with `detour` = rule target; reject action
-    for Block; `package_name` in DNS rules.
-  - Local binary `rule_set` loaded from a path under `filesDir`.
-  - LAN bypass: route complement computed in Kotlin (works on API 24, no
-    `excludeRoute`) vs `ip_is_private → direct`; mDNS/SSDP and a LAN web UI
-    must work. Recommendation: route complement.
-- Country data: compare geoip sources by license and size (MaxMind GeoLite2,
-  DB-IP Lite CC BY 4.0, IPinfo Lite CC BY-SA 4.0, sing-geoip) and domain
-  categories from v2fly `domain-list-community` (MIT); presets cover every
-  country in the chosen geoip source, so record the total `.srs` size for
-  all countries, which countries have a domain category, and a reproducible
-  build script (`sing-box rule-set compile`).
-- Acceptance criteria:
-  - Results, chosen data sources and their licenses are recorded in this
-    task; follow-up tasks are adjusted if a check fails.
-- Files likely to create/change:
+- Method: throwaway hooks (not committed) let the debug app start libbox
+  with a hand-written config from `filesDir` and write the sing-box debug
+  log to a file. API 35 emulator; two `ssh` outbounds (`proxy`, `proxy-2`)
+  to the local `pswvpn-sshlab` container plus `direct`; probes are HTTP
+  requests with chosen `Host` headers sent with `nc` from `adb shell`
+  (uid 2000, `com.android.shell`) and `ping` for DNS. Source reading in
+  `tmp/sing-box` (commit `83b7304` = 1.13.13).
+- Results:
+  - Several outbounds at once work: both SSH outbounds held sessions and
+    carried connections, `final` = `proxy`.
+  - Route rules on sniffed HTTP Host (same path as TLS SNI): `user_id`,
+    `package_name`, `domain` + `domain_suffix`, `domain_keyword`,
+    `domain_regex`, `action: reject` and a local `rule_set` (domain and
+    `ip_cidr`, `format: source`) all matched as expected.
+    `domain_suffix: example.com` matches `a.example.com` and not
+    `badexample.com`, so a plain line maps to `domain_suffix` directly.
+  - `package_name` depends on the owner lookup. On Android 10+ libbox calls
+    our `findConnectionOwner` and gets package names. On Android 7–9
+    (`useProcFS`) libbox resolves the socket through procfs and returns
+    only the UID, so `package_name` never matches there. **Use `user_id`**
+    (UID from `PackageManager` at config time); it matches on every API
+    level. sing-box already looks up the owner of every connection on
+    Android (`needFindProcess` is forced on), with a 200 ms cache, so app
+    rules add no new per-connection cost.
+  - `exclude_package` in the tun inbound reaches `TunOptions`; with
+    `addDisallowedApplication` in `openTun` the VPN UID range became
+    `{0-1999, 2001-99999}` and the excluded app's traffic never reached
+    sing-box.
+  - DNS rules: `domain`/`domain_suffix` → server with that target's `detour`
+    and `action: reject` work. **`user_id`/`package_name` in DNS rules never
+    match** (the owner is found, but the hijacked DNS message is not matched
+    against it), so DNS can follow domain rules only; app rules leave DNS
+    on the default route.
+  - **A rule-set with `ip_cidr` inside a DNS rule sends every query to that
+    rule's server first** and only then rejects the answer by address and
+    retries. With a direct server this leaks all queries to the direct
+    DoH path. Country IP rule-sets must never appear in DNS rules.
+  - LAN bypass: `route_address` = IPv4 space minus 10/8, 172.16/12,
+    192.168/16, 169.254/16, 224/4 and 255.255.255.255 (67 prefixes,
+    computed in Kotlin, works without `excludeRoute`). A host web server at
+    `10.0.2.2` answered with the VPN on and sing-box saw no connection; the
+    TUN DNS `172.19.0.2` keeps working through the interface route of
+    `172.19.0.0/30`. Chosen over `ip_is_private → direct` because
+    multicast/broadcast never enter gVisor.
+- Country data:
+  - geoip: **DB-IP IP to Country Lite** (CC BY 4.0, monthly; attribution
+    "IP Geolocation by DB-IP" with a link). MaxMind GeoLite2 is rejected:
+    its EULA requires deleting old versions within 30 days of a new release,
+    which a database bundled in the APK cannot do (sing-geoip is built from
+    GeoLite2). IPinfo Lite is CC BY-SA 4.0 and needs a token.
+  - Size: the 2026-12 DB-IP file has 247 country codes; merged IPv4 ranges
+    encoded as `.srs` IP sets total about 1.9 MB (RU 51 KB, US 340 KB,
+    DE 106 KB, GB 124 KB, CN 28 KB, UA 18 KB).
+  - Domains: v2fly `domain-list-community` (MIT) has country-wide lists
+    only for RU (`category-ru`), IR (`category-ir`) and CN
+    (`geolocation-cn`); other country categories are narrow (bank, scholar).
+    Proposal for TASK-240: every country preset gets its ccTLD suffix
+    (`.de`, `.ru` + `.su` + `.xn--p1ai`, ...), plus the v2fly list for RU,
+    IR and CN.
+  - Build: running a downloaded sing-box binary and Go toolchain downloads
+    are not permitted in this environment. The `.srs` IP-set format is small
+    (magic `SRS`, version, zlib stream of rules; an IP set is a list of
+    from/to ranges), so a script in `tools/` can write IP rule-sets itself;
+    domain lists, which use a succinct trie in `.srs`, ship as
+    `format: source` JSON. Each generated file must be loaded once by libbox
+    in a test.
+- Not verified: API 24–28 (no system image can be installed here). The
+  `user_id` decision avoids the known procfs gap; the procfs lookup itself
+  still needs a check on a real Android 7–9 device.
+- Files changed:
   - `TASKS.md`, `docs/IMPROVEMENT_PLAN.md`
-- Test/smoke commands:
-  - API 35 emulator plus an API 24–28 device/emulator; local SOCKS5 and the
-    `pswvpn-sshlab` container as second upstreams.
-- Dependencies:
-  - none
-- Estimated risk: medium
 
 ### TASK-237: Bypass Local Networks Option (IMP-13)
 
@@ -3138,9 +3176,9 @@ Decisions (agreed with the user on 2026-10-20):
   - Setting "Local networks bypass VPN" in DataStore, on by default.
   - Ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16,
     224.0.0.0/4, 255.255.255.255/32. Not 100.64.0.0/10.
-  - Mechanism from TASK-236 (preferred: `route_address` = IPv4 space minus
-    these ranges, computed in `TunConfig`). The TUN DNS address and
-    private DNS (853) reject rule keep working.
+  - `route_address` = IPv4 space minus these ranges, computed in
+    `TunConfig` (validated in TASK-236). The TUN DNS address and private
+    DNS (853) reject rule keep working.
   - Settings screen switch with a short explanation; diagnostics shows the
     state; changing it while the VPN runs applies on the next start (or
     restarts the VPN, as other settings do).
@@ -3179,12 +3217,16 @@ Decisions (agreed with the user on 2026-10-20):
     backreferences); limits on lines per list and line length.
   - Generator: one outbound per used proxy (`proxy-<id>`), main route stays
     `proxy`/`direct`; rule order after sniff/hijack-dns/853 reject/UDP 443
-    drop: apps (`package_name`) → domain lists → country rule-sets → final.
-    Direct apps go to `exclude_package`, not to route rules. Rules also
-    apply in Direct main mode.
+    drop: apps (`user_id` with the app UID from `PackageManager`; not
+    `package_name`, which fails on Android 7–9) → domain lists → country
+    rule-sets → final. Direct apps go to `exclude_package`, not to route
+    rules. UIDs are resolved again on every start; uninstalled apps are
+    skipped. Rules also apply in Direct main mode.
   - DNS: one DoH server per used target (`doh-direct`, `doh-<id>`) with
-    matching DNS rules; Block → DNS reject; bootstrap resolution for every
-    used proxy host; DNS stays proxy-safe for the default route.
+    DNS rules built only from domain lists and country domain lists; Block →
+    DNS reject. App rules and country IP rule-sets never appear in DNS rules
+    (TASK-236: they do not match or leak every query). Bootstrap resolution
+    for every used proxy host; DNS stays proxy-safe for the default route.
   - Runtime: start checks all used proxies; the main one as today
     (retry/fail-closed), others give a non-blocking warning naming the proxy
     and rule count; monitor watches the main route only. No per-connection
@@ -3203,7 +3245,8 @@ Decisions (agreed with the user on 2026-10-20):
   - Generator tests: rule order, every target kind, deleted proxy → reject,
     master switch off = today's config byte for byte, Direct main mode with
     rules, DNS rules per target, no plaintext DNS, UDP 443 still dropped,
-    secrets of all outbounds masked in the preview.
+    secrets of all outbounds masked in the preview, no `ip_cidr` rule-set
+    and no `user_id` inside DNS rules.
   - Parser tests for every prefix, comments, invalid regex, limits.
   - Migration 4 → 5 test and exported schema.
 - Test/smoke commands:
@@ -3217,8 +3260,11 @@ Decisions (agreed with the user on 2026-10-20):
 - Status: pending
 - Goal: Let the user manage routing rules.
 - Implementation notes:
-  - New "Routing" screen (entry from settings/menu): master switch, sections
-    Apps / Domains / Countries; rule count on Home and in diagnostics.
+  - New "Routing" screen: master switch, sections Apps / Domains /
+    Countries; rule count on Home and in diagnostics. Entry is a new icon in
+    the Home top bar next to proxies/logs/diagnostics/settings; the user
+    allowed dropping the "Proxy Switcher VPN" title from the top bar if the
+    icons no longer fit (2026-12-06).
   - Apps: `QUERY_ALL_PACKAGES`; list with icons, search, "show system apps";
     per-app target picker (Default / Direct / proxy / Block); own app is not
     listed.
@@ -3249,24 +3295,29 @@ Decisions (agreed with the user on 2026-10-20):
 - Status: pending
 - Goal: Ship country rule-sets and expose them as presets.
 - Implementation notes:
-  - `.srs` for every country in the geoip source (ISO 3166-1 code; IP
-    ranges for all, plus a domain category where one exists) in
-    `assets/rulesets/`, built by a script in `tools/` from the sources
-    chosen in TASK-236; provenance file with source versions and checksums.
+  - Per country: IPv4 `.srs` from DB-IP IP to Country Lite (CC BY 4.0),
+    written by a script in `tools/` (TASK-236: own IP-set writer); a domain
+    rule-set (`format: source`) with the ccTLD suffix(es), plus v2fly
+    `category-ru` / `category-ir` / `geolocation-cn` for RU, IR, CN. Files
+    in `assets/rulesets/`; provenance file with source versions and
+    checksums. Expected size ≈ 2 MB.
     Country names come from the system locale (`Locale("", code)`), so no
     per-country strings are added.
   - Copied to `filesDir` on first use/app update; config uses local
     `rule_set` entries only for enabled presets.
   - Countries section on the Routing screen: searchable list of all
-    countries, enabled ones on top, enable + target per country, marker
-    "IP only" / "IP + domains", note that IP data is approximate.
-  - License notices and audit updated.
+    countries, enabled ones on top, enable + target per country, a marker
+    for the countries with an extended domain list (RU, IR, CN), note that
+    IP data is approximate.
+  - License notices and audit updated (DB-IP attribution with link, v2fly
+    MIT); attribution also shown on the Countries section.
 - Files likely to create/change:
   - `app/src/main/assets/rulesets/`, `tools/`, routing generator and screen
   - `docs/THIRD_PARTY_NOTICES.md`, `docs/legal/dependency-license-audit.md`
 - Acceptance criteria:
   - Generator tests for presets; asset checksum test; APK size growth
-    recorded.
+    recorded; an instrumented or emulator check that libbox loads every
+    generated file.
   - Manual: RU preset → Direct makes a `.ru` site use the direct exit while
     other sites use the proxy.
 - Test/smoke commands:
