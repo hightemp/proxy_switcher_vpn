@@ -400,4 +400,6 @@
     <string name="ssh_error_failed">无法连接到 SSH 服务器。</string>
     <string name="proxy_export_include_secrets">包含密码和私钥</string>
     <string name="proxy_field_ssh_username">用户名</string>
+    <string name="settings_local_networks">本地网络不经过 VPN</string>
+    <string name="settings_local_networks_body">路由器、打印机、投屏以及 Wi-Fi 中的其他设备保持可访问。适用于 10.x、172.16–31.x、192.168.x、链路本地和组播地址。</string>
 </resources>

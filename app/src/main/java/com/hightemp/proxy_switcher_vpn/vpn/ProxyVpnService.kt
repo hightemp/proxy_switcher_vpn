@@ -630,6 +630,9 @@ class ProxyVpnService : VpnService(), ActiveVpnService {
         var lastFailure: UserText? = null
         lastRouteSensitiveValues = routeSelection.sensitiveValues()
         refreshReconnectPolicy()
+        val bypassLocalNetworks = runCatching {
+            settingsRepository.settings.first().bypassLocalNetworks
+        }.getOrDefault(true)
         val attemptBudget = reconnectPolicy.attemptBudgetLabel
         AppLogger.info(
             message = "VPN route start/reconnect sequence started for " +
@@ -657,7 +660,8 @@ class ProxyVpnService : VpnService(), ActiveVpnService {
 
             when (val result = runtimeController.start(
                 routeSelection = routeSelection,
-                stopEngineOnFailure = false
+                stopEngineOnFailure = false,
+                bypassLocalNetworks = bypassLocalNetworks
             )) {
                 VpnRuntimeControllerResult.Success -> {
                     activeRouteSelection = routeSelection

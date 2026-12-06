@@ -406,4 +406,6 @@
     <string name="ssh_error_failed">No se pudo conectar al servidor SSH.</string>
     <string name="proxy_export_include_secrets">Incluir contraseñas y claves</string>
     <string name="proxy_field_ssh_username">Usuario</string>
+    <string name="settings_local_networks">Redes locales fuera de la VPN</string>
+    <string name="settings_local_networks_body">El router, las impresoras, la transmisión a la TV y otros dispositivos de tu Wi-Fi siguen accesibles. Incluye las direcciones 10.x, 172.16–31.x, 192.168.x, link-local y multicast.</string>
 </resources>

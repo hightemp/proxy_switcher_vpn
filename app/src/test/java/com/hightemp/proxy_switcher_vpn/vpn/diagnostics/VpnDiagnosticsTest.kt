@@ -129,6 +129,27 @@ class VpnDiagnosticsTest {
     }
 
     @Test
+    fun diagnosticsShowLocalNetworksBypassInIpv4RowAndPreview() {
+        val repository = VpnDiagnosticsRepository()
+        val build = { bypass: Boolean ->
+            repository.buildDiagnostics(
+                permission = VpnPermissionDiagnosticStatus.GRANTED,
+                runtime = VpnRuntimeSnapshot(),
+                routeSelection = VpnRouteSelection.Direct,
+                stats = VpnStats(),
+                bypassLocalNetworks = bypass
+            )
+        }
+
+        val bypassing = build(true)
+        assertEquals(UserText.raw("enabled_local_networks_bypass_vpn"), bypassing.ipv4Route.value)
+        assertTrue(bypassing.maskedConfigPreview!!.contains("8.0.0.0/7"))
+        val tunneled = build(false)
+        assertEquals(UserText.raw("enabled"), tunneled.ipv4Route.value)
+        assertTrue(tunneled.maskedConfigPreview!!.contains("0.0.0.0/1"))
+    }
+
+    @Test
     fun diagnosticsRepositoryBuildsDirectConfigPreview() {
         val repository = VpnDiagnosticsRepository()
         val diagnostics = repository.buildDiagnostics(

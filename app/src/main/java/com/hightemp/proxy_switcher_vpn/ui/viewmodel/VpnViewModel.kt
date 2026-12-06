@@ -214,7 +214,8 @@ class VpnViewModel @Inject constructor(
         runtimeState = VpnRuntimeState.state,
         selectedRoute = selectedRoute,
         stats = stats,
-        backgroundHealth = backgroundHealth
+        backgroundHealth = backgroundHealth,
+        bypassLocalNetworks = settingsRepository.settings.map { it.bypassLocalNetworks }
     ).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -585,6 +586,14 @@ class VpnViewModel @Inject constructor(
     fun onDomainDestinationLoggingEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository.setDomainDestinationLoggingEnabled(enabled)
+        }
+    }
+
+    /** Saves the option, then calls [onSaved] so a running VPN can re-apply its routes. */
+    fun onBypassLocalNetworks(enabled: Boolean, onSaved: () -> Unit) {
+        viewModelScope.launch {
+            settingsRepository.setBypassLocalNetworks(enabled)
+            onSaved()
         }
     }
 

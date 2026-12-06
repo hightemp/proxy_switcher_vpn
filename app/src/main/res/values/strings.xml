@@ -413,4 +413,6 @@
     <string name="ssh_error_failed">Could not connect to the SSH server.</string>
     <string name="proxy_export_include_secrets">Include passwords and keys</string>
     <string name="proxy_field_ssh_username">Username</string>
+    <string name="settings_local_networks">Local networks bypass VPN</string>
+    <string name="settings_local_networks_body">Router, printers, casting and other devices on your Wi-Fi stay reachable. Covers 10.x, 172.16–31.x, 192.168.x, link-local and multicast addresses.</string>
 </resources>

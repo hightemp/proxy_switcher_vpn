@@ -177,6 +177,16 @@ data class VpnDiagnostics(
             )
         }
 
+        fun ipv4RouteField(bypassLocalNetworks: Boolean): DiagnosticField {
+            return DiagnosticField(
+                label = UserText.of(R.string.diag_ipv4),
+                value = UserText.raw(
+                    if (bypassLocalNetworks) "enabled_local_networks_bypass_vpn" else "enabled"
+                ),
+                severity = DiagnosticSeverity.OK
+            )
+        }
+
         fun permissionField(status: VpnPermissionDiagnosticStatus): DiagnosticField {
             return when (status) {
                 VpnPermissionDiagnosticStatus.GRANTED -> DiagnosticField(

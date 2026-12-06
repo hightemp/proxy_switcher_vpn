@@ -88,6 +88,7 @@ fun HomeScreen(
     onPrivacyDisclosureAccepted: (Boolean) -> Unit,
     onDomainDestinationLoggingEnabled: (Boolean) -> Unit,
     onInfiniteReconnectEnabled: (Boolean) -> Unit,
+    onBypassLocalNetworks: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     backgroundRestrictions: BackgroundRestrictionStatus = BackgroundRestrictionStatus(),
     alwaysOnStatus: AlwaysOnVpnStatus = AlwaysOnVpnStatus(),
@@ -250,6 +251,7 @@ fun HomeScreen(
             onPrivacyDisclosureAccepted = onPrivacyDisclosureAccepted,
             onDomainDestinationLoggingEnabled = onDomainDestinationLoggingEnabled,
             onInfiniteReconnectEnabled = onInfiniteReconnectEnabled,
+            onBypassLocalNetworks = onBypassLocalNetworks,
             backgroundRestrictions = backgroundRestrictions,
             alwaysOnStatus = alwaysOnStatus,
             onFixBackgroundRestrictions = onFixBackgroundRestrictions,
@@ -429,6 +431,7 @@ private fun SettingsDialog(
     onPrivacyDisclosureAccepted: (Boolean) -> Unit,
     onDomainDestinationLoggingEnabled: (Boolean) -> Unit,
     onInfiniteReconnectEnabled: (Boolean) -> Unit,
+    onBypassLocalNetworks: (Boolean) -> Unit,
     backgroundRestrictions: BackgroundRestrictionStatus,
     alwaysOnStatus: AlwaysOnVpnStatus,
     onFixBackgroundRestrictions: () -> Unit,
@@ -538,6 +541,23 @@ private fun SettingsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = stringResource(R.string.settings_local_networks))
+                        Text(
+                            text = stringResource(R.string.settings_local_networks_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = settings.bypassLocalNetworks,
+                        onCheckedChange = onBypassLocalNetworks
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = stringResource(R.string.settings_disclosure),
                         modifier = Modifier.weight(1f)
@@ -632,7 +652,8 @@ private fun HomeScreenPreview() {
             onViewDiagnostics = {},
             onPrivacyDisclosureAccepted = {},
             onDomainDestinationLoggingEnabled = {},
-            onInfiniteReconnectEnabled = {}
+            onInfiniteReconnectEnabled = {},
+            onBypassLocalNetworks = {}
         )
     }
 }

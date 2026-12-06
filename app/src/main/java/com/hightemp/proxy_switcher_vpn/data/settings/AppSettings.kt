@@ -6,6 +6,8 @@ data class AppSettings(
     val privacyDisclosureAccepted: Boolean = false,
     val vpnEnabled: Boolean = false,
     val infiniteReconnectEnabled: Boolean = true,
+    /** Keep RFC 1918, link-local and multicast destinations out of the VPN. */
+    val bypassLocalNetworks: Boolean = true,
     /** Proxy list view: sort and group filter names, decoded by the UI. */
     val proxyListSort: String? = null,
     val proxyListGroup: String? = null

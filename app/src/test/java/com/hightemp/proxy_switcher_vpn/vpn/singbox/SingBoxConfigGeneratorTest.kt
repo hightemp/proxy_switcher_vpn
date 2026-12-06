@@ -20,6 +20,28 @@ class SingBoxConfigGeneratorTest {
     private val generator = SingBoxConfigGenerator()
 
     @Test
+    fun localNetworksBypassLeavesLanRoutesOutOfTheTunForProxyAndDirect() {
+        val bypassing = SingBoxConfigGenerator(
+            tunConfig = com.hightemp.proxy_switcher_vpn.vpn.tun.TunConfig.mvpDefault(bypassLocalNetworks = true)
+        )
+        listOf(
+            bypassing.generate(proxy(type = ProxyType.SOCKS5, port = 1080)),
+            bypassing.generateDirect()
+        ).forEach { generated ->
+            val routes = firstInbound(generated.json).getValue("route_address").jsonArray
+                .map { it.jsonPrimitive.content }
+            assertEquals(67, routes.size)
+            assertFalse(routes.contains("0.0.0.0/1"))
+            assertTrue(routes.contains("8.0.0.0/7"))
+            assertFalse(routes.any { it.startsWith("10.") || it.startsWith("192.168.") })
+        }
+
+        val defaultRoutes = firstInbound(generator.generateDirect().json).getValue("route_address").jsonArray
+            .map { it.jsonPrimitive.content }
+        assertEquals(listOf("0.0.0.0/1", "128.0.0.0/1"), defaultRoutes)
+    }
+
+    @Test
     fun generatesSocks5OutboundForSelectedProxy() {
         val generated = generator.generate(
             proxy(type = ProxyType.SOCKS5, port = 1080)

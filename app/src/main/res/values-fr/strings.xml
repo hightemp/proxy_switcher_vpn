@@ -406,4 +406,6 @@
     <string name="ssh_error_failed">Impossible de se connecter au serveur SSH.</string>
     <string name="proxy_export_include_secrets">Inclure les mots de passe et les clés</string>
     <string name="proxy_field_ssh_username">Nom d’utilisateur</string>
+    <string name="settings_local_networks">Réseaux locaux hors VPN</string>
+    <string name="settings_local_networks_body">Le routeur, les imprimantes, la diffusion vers la TV et les autres appareils de votre Wi-Fi restent accessibles. Concerne les adresses 10.x, 172.16–31.x, 192.168.x, link-local et multicast.</string>
 </resources>

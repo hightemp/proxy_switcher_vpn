@@ -74,6 +74,20 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun localNetworksBypassIsOnByDefaultAndPersists() = runTest {
+        val holder = createRepository("local-networks.preferences_pb")
+
+        try {
+            assertTrue(holder.repository.settings.first().bypassLocalNetworks)
+            holder.repository.setBypassLocalNetworks(false)
+
+            assertFalse(SettingsRepository(holder.dataStore).settings.first().bypassLocalNetworks)
+        } finally {
+            holder.scope.cancel()
+        }
+    }
+
+    @Test
     fun proxyListViewPersistsAcrossRepositoryRecreation() = runTest {
         val holder = createRepository("proxy-list-view.preferences_pb")
 

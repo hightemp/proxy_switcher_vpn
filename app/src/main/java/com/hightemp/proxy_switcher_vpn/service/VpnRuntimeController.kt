@@ -15,6 +15,7 @@ import com.hightemp.proxy_switcher_vpn.vpn.routing.VpnRouteSelection
 import com.hightemp.proxy_switcher_vpn.vpn.routing.sensitiveValues
 import com.hightemp.proxy_switcher_vpn.vpn.singbox.SingBoxConfigGenerator
 import com.hightemp.proxy_switcher_vpn.vpn.singbox.SingBoxProxyEndpoint
+import com.hightemp.proxy_switcher_vpn.vpn.tun.TunConfig
 import javax.inject.Inject
 
 sealed interface VpnRuntimeControllerResult {
@@ -31,19 +32,22 @@ class VpnRuntimeController @Inject constructor(
     private val proxyTester: ProxyReachabilityTester,
     private val proxyNetworkResolver: ProxyNetworkResolver
 ) {
-    private val configGenerator = SingBoxConfigGenerator()
-
     suspend fun start(
         routeSelection: VpnRouteSelection,
-        stopEngineOnFailure: Boolean = true
+        stopEngineOnFailure: Boolean = true,
+        bypassLocalNetworks: Boolean = false
     ): VpnRuntimeControllerResult {
         AppLogger.info(
-            message = "VPN start requested for ${routeSelection.displayLabel}.",
+            message = "VPN start requested for ${routeSelection.displayLabel}; " +
+                "localNetworksBypass=$bypassLocalNetworks.",
             type = LogType.VPN
+        )
+        val configGenerator = SingBoxConfigGenerator(
+            tunConfig = TunConfig.mvpDefault(bypassLocalNetworks = bypassLocalNetworks)
         )
 
         if (routeSelection == VpnRouteSelection.Direct) {
-            return startDirect(stopEngineOnFailure = stopEngineOnFailure)
+            return startDirect(configGenerator = configGenerator, stopEngineOnFailure = stopEngineOnFailure)
         }
 
         val selectedProxy = (routeSelection as VpnRouteSelection.Proxy).proxy
@@ -142,6 +146,7 @@ class VpnRuntimeController @Inject constructor(
     }
 
     private suspend fun startDirect(
+        configGenerator: SingBoxConfigGenerator,
         stopEngineOnFailure: Boolean
     ): VpnRuntimeControllerResult {
         val generatedConfig = runCatching {

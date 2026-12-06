@@ -230,6 +230,19 @@ Expected results:
 - No IPv6 route leaks around the VPN.
 - If Android reports an IPv6 default route, it is unreachable through the MVP VPN path and treated as a failure to fix before release.
 
+## Local Networks Bypass
+
+1. Keep Settings → "Local networks bypass VPN" on (default) and start VPN through a proxy.
+2. Open the router web UI (for example `http://192.168.1.1`) or another device on the Wi-Fi network.
+3. Check `adb shell dumpsys connectivity` for the VPN routes and the IPv4 row in Diagnostics.
+4. Turn the option off while VPN runs, then on again.
+
+Expected results:
+
+- LAN devices answer while the VPN is on; internet traffic still exits through the proxy and DNS stays proxy-safe.
+- VPN routes start at `0.0.0.0/5` (67 prefixes, no 10/8, 172.16/12, 192.168/16, 169.254/16, 224/4); Diagnostics shows `enabled_local_networks_bypass_vpn`.
+- Toggling the option re-applies the route without stopping the VPN; with the option off the routes are `0.0.0.0/1` and `128.0.0.0/1`.
+
 ## Upstream Failure Retry And Fail-Closed
 
 1. Select a proxy entry that points to an unavailable host/port, or stop the selected upstream proxy.

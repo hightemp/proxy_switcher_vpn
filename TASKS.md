@@ -3167,9 +3167,9 @@ Decisions (agreed with the user on 2026-10-20):
 - Files changed:
   - `TASKS.md`, `docs/IMPROVEMENT_PLAN.md`
 
-### TASK-237: Bypass Local Networks Option (IMP-13)
+### ✅ TASK-237: Bypass Local Networks Option (IMP-13)
 
-- Status: pending
+- Status: done
 - Goal: Keep LAN traffic out of the VPN so routers, printers and casting
   work while the VPN is on.
 - Implementation notes:
@@ -3198,6 +3198,40 @@ Decisions (agreed with the user on 2026-10-20):
 - Dependencies:
   - TASK-236
 - Estimated risk: low-medium
+- Result:
+  - `TunConfig.mvpDefault(bypassLocalNetworks)` builds the 67-prefix
+    complement with the new `Ipv4Cidr` helper; `VpnRuntimeController.start`
+    takes the option and creates the generator per start; `ProxyVpnService`
+    reads it once per start/reconnect sequence.
+  - `AppSettings.bypassLocalNetworks` (DataStore `bypass_local_networks`,
+    default on); switch with a description in the Settings dialog. While the
+    VPN runs, changing it re-applies the saved route through
+    `ACTION_SWITCH_ROUTE` without an explicit proxy id (after the value is
+    saved, so the service reads the new value).
+  - Diagnostics: the IPv4 row shows `enabled_local_networks_bypass_vpn` /
+    `enabled`; the masked config preview uses the same routes.
+  - Strings `settings_local_networks`, `settings_local_networks_body` in 12
+    locales; QA checklist section "Local Networks Bypass".
+- Verification:
+  - `./gradlew testDebugUnitTest` — 265 tests pass (6 new: exact complement,
+    TUN address/DNS kept, empty complement, generator routes for proxy and
+    Direct, diagnostics row/preview, setting default and persistence).
+  - `assembleDebug lintDebug` — no new lint issues.
+  - API 35 emulator, Direct route: default on → routes start at
+    `0.0.0.0/5`, a host web server at `10.0.2.2` answers, DNS resolves;
+    switching off while running → log `localNetworksBypass=false`, routes
+    `0.0.0.0/1` + `128.0.0.0/1`; switching on again restores the complement;
+    Diagnostics shows the new value.
+- Files changed:
+  - `vpn/tun/TunConfig.kt`, `vpn/tun/Ipv4Cidr.kt` (new),
+    `service/VpnRuntimeController.kt`, `vpn/ProxyVpnService.kt`
+  - `data/settings/AppSettings.kt`, `data/settings/SettingsRepository.kt`,
+    `ui/viewmodel/VpnViewModel.kt`, `ui/screens/HomeScreen.kt`,
+    `MainActivity.kt`
+  - `vpn/diagnostics/VpnDiagnostics.kt`, `VpnDiagnosticsRepository.kt`
+  - `res/values*/strings.xml`, `docs/qa/manual-vpn-checklist.md`
+  - tests: `TunConfigTest`, `SingBoxConfigGeneratorTest`,
+    `VpnDiagnosticsTest`, `SettingsRepositoryTest`
 
 ### TASK-238: Routing Rules Model And Config Generation (IMP-13)
 

@@ -7,34 +7,36 @@ import com.hightemp.proxy_switcher_vpn.vpn.background.BackgroundHealth
 import com.hightemp.proxy_switcher_vpn.vpn.routing.VpnRouteSelection
 import com.hightemp.proxy_switcher_vpn.vpn.singbox.SingBoxConfigGenerator
 import com.hightemp.proxy_switcher_vpn.vpn.stats.VpnStats
+import com.hightemp.proxy_switcher_vpn.vpn.tun.TunConfig
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 
 class VpnDiagnosticsRepository @Inject constructor() {
-    private val configGenerator = SingBoxConfigGenerator()
-
     fun diagnostics(
         permissionStatus: Flow<VpnPermissionDiagnosticStatus>,
         runtimeState: Flow<VpnRuntimeSnapshot>,
         selectedRoute: Flow<VpnRouteSelection?>,
         stats: Flow<VpnStats>,
-        backgroundHealth: Flow<BackgroundHealth> = flowOf(BackgroundHealth())
+        backgroundHealth: Flow<BackgroundHealth> = flowOf(BackgroundHealth()),
+        bypassLocalNetworks: Flow<Boolean> = flowOf(false)
     ): Flow<VpnDiagnostics> {
+        val environment = combine(backgroundHealth, bypassLocalNetworks, ::Pair)
         return combine(
             permissionStatus,
             runtimeState,
             selectedRoute,
             stats,
-            backgroundHealth
-        ) { permission, runtime, routeSelection, vpnStats, background ->
+            environment
+        ) { permission, runtime, routeSelection, vpnStats, (background, bypass) ->
             buildDiagnostics(
                 permission = permission,
                 runtime = runtime,
                 routeSelection = routeSelection,
                 stats = vpnStats,
-                backgroundHealth = background
+                backgroundHealth = background,
+                bypassLocalNetworks = bypass
             )
         }
     }
@@ -44,8 +46,12 @@ class VpnDiagnosticsRepository @Inject constructor() {
         runtime: VpnRuntimeSnapshot,
         routeSelection: VpnRouteSelection?,
         stats: VpnStats,
-        backgroundHealth: BackgroundHealth = BackgroundHealth()
+        backgroundHealth: BackgroundHealth = BackgroundHealth(),
+        bypassLocalNetworks: Boolean = false
     ): VpnDiagnostics {
+        val configGenerator = SingBoxConfigGenerator(
+            tunConfig = TunConfig.mvpDefault(bypassLocalNetworks = bypassLocalNetworks)
+        )
         val generatedConfig = when (routeSelection) {
             VpnRouteSelection.Direct -> runCatching { configGenerator.generateDirect() }.getOrNull()
             is VpnRouteSelection.Proxy -> runCatching {
@@ -65,6 +71,7 @@ class VpnDiagnosticsRepository @Inject constructor() {
             singBoxCore = VpnDiagnostics.singBoxField(runtime.status),
             tunInterface = VpnDiagnostics.tunField(runtime.status),
             selectedProxy = VpnDiagnostics.selectedRouteField(routeSelection),
+            ipv4Route = VpnDiagnostics.ipv4RouteField(bypassLocalNetworks),
             batteryOptimization = VpnDiagnostics.batteryOptimizationField(
                 backgroundHealth.restrictions
             ),

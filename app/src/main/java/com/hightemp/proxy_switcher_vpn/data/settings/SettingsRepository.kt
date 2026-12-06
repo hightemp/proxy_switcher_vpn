@@ -35,6 +35,7 @@ class SettingsRepository @Inject constructor(
                 privacyDisclosureAccepted = privacyDisclosureAccepted,
                 vpnEnabled = preferences[VPN_ENABLED] ?: false,
                 infiniteReconnectEnabled = preferences[INFINITE_RECONNECT_ENABLED] ?: true,
+                bypassLocalNetworks = preferences[BYPASS_LOCAL_NETWORKS] ?: true,
                 proxyListSort = preferences[PROXY_LIST_SORT],
                 proxyListGroup = preferences[PROXY_LIST_GROUP]
             )
@@ -49,6 +50,12 @@ class SettingsRepository @Inject constructor(
     suspend fun setInfiniteReconnectEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[INFINITE_RECONNECT_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setBypassLocalNetworks(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[BYPASS_LOCAL_NETWORKS] = enabled
         }
     }
 
@@ -96,6 +103,7 @@ class SettingsRepository @Inject constructor(
         val VPN_ENABLED = booleanPreferencesKey("vpn_enabled")
         val INFINITE_RECONNECT_ENABLED =
             booleanPreferencesKey("infinite_reconnect_enabled")
+        val BYPASS_LOCAL_NETWORKS = booleanPreferencesKey("bypass_local_networks")
         val PROXY_LIST_SORT = stringPreferencesKey("proxy_list_sort")
         val PROXY_LIST_GROUP = stringPreferencesKey("proxy_list_group")
     }

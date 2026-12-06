@@ -113,6 +113,13 @@ class MainActivity : AppCompatActivity() {
                                 viewModel::onDomainDestinationLoggingEnabled,
                             onInfiniteReconnectEnabled =
                                 viewModel::onInfiniteReconnectEnabled,
+                            onBypassLocalNetworks = { enabled ->
+                                viewModel.onBypassLocalNetworks(enabled) {
+                                    if (VpnRuntimeState.state.value.isForegroundServiceActive) {
+                                        reapplyProxyVpnRoute()
+                                    }
+                                }
+                            },
                             backgroundRestrictions = backgroundRestrictions,
                             alwaysOnStatus = alwaysOnStatus,
                             onFixBackgroundRestrictions = ::openBackgroundSettings,
@@ -310,6 +317,14 @@ class MainActivity : AppCompatActivity() {
             action = ProxyVpnService.ACTION_STOP
         }
         startService(intent)
+    }
+
+    /** Restarts the running VPN on the saved route so changed settings take effect. */
+    private fun reapplyProxyVpnRoute() {
+        val intent = Intent(this, ProxyVpnService::class.java).apply {
+            action = ProxyVpnService.ACTION_SWITCH_ROUTE
+        }
+        ContextCompat.startForegroundService(this, intent)
     }
 
     private fun switchProxyVpnRoute(proxyId: Long?) {

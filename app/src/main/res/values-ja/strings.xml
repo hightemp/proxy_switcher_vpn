@@ -400,4 +400,6 @@
     <string name="ssh_error_failed">SSH サーバーに接続できませんでした。</string>
     <string name="proxy_export_include_secrets">パスワードと鍵を含める</string>
     <string name="proxy_field_ssh_username">ユーザー名</string>
+    <string name="settings_local_networks">ローカルネットワークは VPN を通さない</string>
+    <string name="settings_local_networks_body">ルーター、プリンター、キャスト、Wi-Fi 内のその他の機器に引き続きアクセスできます。10.x、172.16–31.x、192.168.x、リンクローカル、マルチキャストのアドレスが対象です。</string>
 </resources>
