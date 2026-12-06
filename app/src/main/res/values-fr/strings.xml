@@ -414,5 +414,5 @@
     <string name="routing_rule_error_regex">Ligne %1$d : expression régulière non valide.</string>
     <string name="routing_rule_error_regex_unsupported">Ligne %1$d : les assertions avant et arrière, les références arrière, les groupes atomiques et les quantificateurs possessifs ne sont pas pris en charge.</string>
     <string name="routing_rule_error_too_long">Ligne %1$d : la règle est trop longue.</string>
-    <string name="routing_rule_error_too_many">La liste contient plus de %1$d règles.</string>
+    <string name="routing_rule_error_too_many">Trop de règles dans la liste (limite : %1$d).</string>
 </resources>

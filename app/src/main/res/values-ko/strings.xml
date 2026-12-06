@@ -408,5 +408,5 @@
     <string name="routing_rule_error_regex">%1$d번째 줄: 정규식이 올바르지 않습니다.</string>
     <string name="routing_rule_error_regex_unsupported">%1$d번째 줄: 전방 탐색, 후방 탐색, 역참조, 원자 그룹, 소유 수량자는 지원되지 않습니다.</string>
     <string name="routing_rule_error_too_long">%1$d번째 줄: 규칙이 너무 깁니다.</string>
-    <string name="routing_rule_error_too_many">목록에 규칙이 %1$d개를 넘습니다.</string>
+    <string name="routing_rule_error_too_many">목록의 규칙이 너무 많습니다(한도: %1$d).</string>
 </resources>

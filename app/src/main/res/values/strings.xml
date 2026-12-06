@@ -421,5 +421,5 @@
     <string name="routing_rule_error_regex">Line %1$d: invalid regular expression.</string>
     <string name="routing_rule_error_regex_unsupported">Line %1$d: lookahead, lookbehind, backreferences, atomic groups and possessive quantifiers are not supported.</string>
     <string name="routing_rule_error_too_long">Line %1$d: the rule is too long.</string>
-    <string name="routing_rule_error_too_many">The list has more than %1$d rules.</string>
+    <string name="routing_rule_error_too_many">Too many rules in the list (limit: %1$d).</string>
 </resources>

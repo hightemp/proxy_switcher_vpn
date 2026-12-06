@@ -5,6 +5,10 @@ import com.hightemp.proxy_switcher_vpn.data.local.ProxyType
 import com.hightemp.proxy_switcher_vpn.proxy.SshKeys
 import com.hightemp.proxy_switcher_vpn.vpn.dns.DnsMode
 import com.hightemp.proxy_switcher_vpn.vpn.dns.DnsTransport
+import com.hightemp.proxy_switcher_vpn.vpn.routing.ParsedDomainList
+import com.hightemp.proxy_switcher_vpn.vpn.routing.PlannedProxy
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RouteTarget
+import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlan
 import com.hightemp.proxy_switcher_vpn.vpn.tun.TunConfig
 import com.hightemp.proxy_switcher_vpn.vpn.udp.UdpPolicy
 
@@ -59,7 +63,8 @@ class SingBoxConfigGenerator(
 ) {
     fun generate(
         selectedProxy: ProxyEntity,
-        proxyEndpoint: SingBoxProxyEndpoint = SingBoxProxyEndpoint.fromProxy(selectedProxy)
+        proxyEndpoint: SingBoxProxyEndpoint = SingBoxProxyEndpoint.fromProxy(selectedProxy),
+        routingPlan: RoutingPlan = RoutingPlan.EMPTY
     ): GeneratedSingBoxConfig {
         require(selectedProxy.host.isNotBlank()) { "Proxy host must not be blank." }
         require(proxyEndpoint.server.isNotBlank()) { "Proxy endpoint server must not be blank." }
@@ -71,12 +76,18 @@ class SingBoxConfigGenerator(
         }
         require(udpPolicy.blocksUdp443) { "MVP UDP policy must block UDP/443." }
 
+        val routing = resolveRouting(
+            plan = routingPlan,
+            finalOutboundTag = DEFAULT_PROXY_OUTBOUND_TAG,
+            mainProxyId = selectedProxy.id
+        )
         val config = buildConfig(
             dnsMode = dnsMode,
-            includeProxyHostBootstrap = proxyEndpoint.domainResolver != null,
-            outbounds = listOf(selectedProxy.toOutbound(proxyEndpoint)),
+            includeProxyHostBootstrap = proxyEndpoint.domainResolver != null || routing.needsProxyHostBootstrap,
+            outbounds = listOf(selectedProxy.toOutbound(proxyEndpoint, DEFAULT_PROXY_OUTBOUND_TAG)),
             finalOutboundTag = DEFAULT_PROXY_OUTBOUND_TAG,
-            autoDetectInterface = !proxyEndpoint.server.isLoopbackAddressLiteral()
+            autoDetectInterface = !proxyEndpoint.server.isLoopbackAddressLiteral(),
+            routing = routing
         )
 
         return GeneratedSingBoxConfig(
@@ -86,7 +97,7 @@ class SingBoxConfigGenerator(
         )
     }
 
-    fun generateDirect(): GeneratedSingBoxConfig {
+    fun generateDirect(routingPlan: RoutingPlan = RoutingPlan.EMPTY): GeneratedSingBoxConfig {
         require(tunConfig.isIpv4Only) { "MVP sing-box config supports IPv4-only TUN settings." }
         require(udpPolicy.blocksUdp443) { "MVP UDP policy must block UDP/443." }
 
@@ -95,12 +106,18 @@ class SingBoxConfigGenerator(
             "Direct VPN mode DNS must use an explicit routed detour."
         }
 
+        val routing = resolveRouting(
+            plan = routingPlan,
+            finalOutboundTag = DEFAULT_DIRECT_OUTBOUND_TAG,
+            mainProxyId = null
+        )
         val config = buildConfig(
             dnsMode = directDnsMode,
-            includeProxyHostBootstrap = false,
+            includeProxyHostBootstrap = routing.needsProxyHostBootstrap,
             outbounds = listOf(SingBoxDirectOutbound()),
             finalOutboundTag = DEFAULT_DIRECT_OUTBOUND_TAG,
-            autoDetectInterface = true
+            autoDetectInterface = true,
+            routing = routing
         )
 
         return GeneratedSingBoxConfig(
@@ -115,30 +132,150 @@ class SingBoxConfigGenerator(
         includeProxyHostBootstrap: Boolean,
         outbounds: List<SingBoxOutbound>,
         finalOutboundTag: String,
-        autoDetectInterface: Boolean
+        autoDetectInterface: Boolean,
+        routing: ResolvedRouting
     ): SingBoxConfig {
+        val dns = dnsMode.toDnsConfig(includeProxyHostBootstrap = includeProxyHostBootstrap)
         return SingBoxConfig(
-            dns = dnsMode.toDnsConfig(
-                includeProxyHostBootstrap = includeProxyHostBootstrap
+            dns = dns.copy(
+                servers = dns.servers + routing.dnsServers,
+                rules = routing.dnsRules
             ),
-            inbounds = listOf(tunConfig.toTunInbound()),
-            outbounds = outbounds,
+            inbounds = listOf(tunConfig.toTunInbound().copy(excludePackages = routing.excludedPackages)),
+            outbounds = outbounds + routing.outbounds,
             route = SingBoxRouteConfig(
                 finalTag = finalOutboundTag,
                 autoDetectInterface = autoDetectInterface,
+                // Safety rules first: user rules never re-enable QUIC or private DNS.
                 rules = listOf(
                     SingBoxSniffRouteRule(),
                     SingBoxDnsHijackRouteRule(),
                     tunConfig.toPrivateDnsRejectRule()
-                ) + udpPolicy.toRouteRules()
+                ) + udpPolicy.toRouteRules() + routing.routeRules
             )
         )
     }
 
-    private fun ProxyEntity.toOutbound(endpoint: SingBoxProxyEndpoint): SingBoxOutbound {
+    /** Outbounds, route rules and DNS pieces produced by the user's routing rules. */
+    private data class ResolvedRouting(
+        val outbounds: List<SingBoxOutbound> = emptyList(),
+        val routeRules: List<SingBoxRouteRule> = emptyList(),
+        val dnsServers: List<SingBoxDnsServer> = emptyList(),
+        val dnsRules: List<SingBoxDnsRule> = emptyList(),
+        val excludedPackages: List<String> = emptyList(),
+        val needsProxyHostBootstrap: Boolean = false
+    )
+
+    /**
+     * Order: apps (`user_id`) → domain lists, after the safety rules. A target
+     * that cannot be reached (Block, deleted or unusable proxy) becomes reject;
+     * nothing ever falls back to Direct or to the main proxy.
+     */
+    private fun resolveRouting(
+        plan: RoutingPlan,
+        finalOutboundTag: String,
+        mainProxyId: Long?
+    ): ResolvedRouting {
+        if (plan.isEmpty) return ResolvedRouting()
+
+        val proxyOutbounds = LinkedHashMap<Long, Pair<SingBoxOutbound, SingBoxProxyEndpoint>>()
+        val unusableProxyIds = mutableSetOf<Long>()
+        var needsDirectOutbound = false
+
+        fun outboundTag(target: RouteTarget): String? = when (target) {
+            RouteTarget.Block -> null
+            RouteTarget.Direct -> {
+                if (finalOutboundTag != DEFAULT_DIRECT_OUTBOUND_TAG) needsDirectOutbound = true
+                DEFAULT_DIRECT_OUTBOUND_TAG
+            }
+            is RouteTarget.Proxy -> {
+                val id = target.proxyId
+                when {
+                    id == mainProxyId -> DEFAULT_PROXY_OUTBOUND_TAG
+                    id in proxyOutbounds -> proxyOutboundTag(id)
+                    id in unusableProxyIds -> null
+                    else -> {
+                        val planned = plan.proxies[id]
+                        val outbound = planned?.toOutboundOrNull(proxyOutboundTag(id))
+                        if (planned == null || outbound == null) {
+                            unusableProxyIds += id
+                            null
+                        } else {
+                            proxyOutbounds[id] = outbound to planned.endpoint
+                            proxyOutboundTag(id)
+                        }
+                    }
+                }
+            }
+        }
+
+        val appRules = plan.appRoutes
+            .filter { it.uids.isNotEmpty() }
+            .groupBy { outboundTag(it.target) }
+            .map { (tag, routes) ->
+                SingBoxUserRouteRule(userIds = routes.flatMap { it.uids }.distinct().sorted(), outbound = tag)
+            }
+
+        val dnsServers = LinkedHashMap<String, SingBoxDnsServer>()
+        val dnsRules = mutableListOf<SingBoxDnsRule>()
+        val domainRules = plan.domainRoutes
+            .filter { it.matchers.isUsable && !it.matchers.isEmpty }
+            .map { route ->
+                val tag = outboundTag(route.target)
+                val match = route.matchers.toDomainMatch()
+                val server = when (tag) {
+                    null -> null
+                    finalOutboundTag -> DEFAULT_DNS_SERVER_TAG
+                    else -> "$DEFAULT_DNS_SERVER_TAG-$tag".also { serverTag ->
+                        dnsServers.getOrPut(serverTag) { routedDnsServer(serverTag, tag) }
+                    }
+                }
+                dnsRules += SingBoxDnsRule(match = match, server = server)
+                SingBoxUserRouteRule(match = match, outbound = tag)
+            }
+
+        return ResolvedRouting(
+            outbounds = buildList {
+                if (needsDirectOutbound) add(SingBoxDirectOutbound())
+                addAll(proxyOutbounds.values.map { it.first })
+            },
+            routeRules = appRules + domainRules,
+            dnsServers = dnsServers.values.toList(),
+            dnsRules = dnsRules,
+            excludedPackages = plan.excludedPackages.distinct().sorted(),
+            needsProxyHostBootstrap = proxyOutbounds.values.any { it.second.domainResolver != null }
+        )
+    }
+
+    /** DoH like the main server, sent through [outboundTag] (directly for Direct). */
+    private fun routedDnsServer(tag: String, outboundTag: String): SingBoxDnsServer {
+        val base = DnsMode.proxySafeDoh(outboundTag)
+        return SingBoxHttpsDnsServer(
+            tag = tag,
+            server = base.server,
+            serverPort = base.serverPort,
+            path = base.path,
+            detour = outboundTag.takeUnless { it == DEFAULT_DIRECT_OUTBOUND_TAG }
+        )
+    }
+
+    /** Null when the proxy cannot be used (bad port, SSH without a confirmed key): its rules block. */
+    private fun PlannedProxy.toOutboundOrNull(tag: String): SingBoxOutbound? {
+        if (proxy.host.isBlank() || endpoint.server.isBlank() || proxy.port !in 1..65535) return null
+        return runCatching { proxy.toOutbound(endpoint, tag) }.getOrNull()
+    }
+
+    private fun ParsedDomainList.toDomainMatch() = SingBoxDomainMatch(
+        domains = domains,
+        suffixes = suffixes,
+        keywords = keywords,
+        regexes = regexes
+    )
+
+    private fun ProxyEntity.toOutbound(endpoint: SingBoxProxyEndpoint, tag: String): SingBoxOutbound {
         return when (type) {
             ProxyType.SOCKS5 -> SingBoxSocksOutbound(
-                tag = DEFAULT_PROXY_OUTBOUND_TAG,
+                tag = tag,
                 server = endpoint.server,
                 serverPort = port,
                 domainResolver = endpoint.domainResolver,
@@ -146,7 +283,7 @@ class SingBoxConfigGenerator(
                 password = password
             )
             ProxyType.HTTP -> SingBoxHttpOutbound(
-                tag = DEFAULT_PROXY_OUTBOUND_TAG,
+                tag = tag,
                 server = endpoint.server,
                 serverPort = port,
                 domainResolver = endpoint.domainResolver,
@@ -157,7 +294,7 @@ class SingBoxConfigGenerator(
                 val confirmedKey = hostKey?.let(SshKeys::parseHostKey)
                 requireNotNull(confirmedKey) { "SSH proxy needs a confirmed server key." }
                 SingBoxSshOutbound(
-                    tag = DEFAULT_PROXY_OUTBOUND_TAG,
+                    tag = tag,
                     server = endpoint.server,
                     serverPort = port,
                     user = username,
@@ -170,7 +307,7 @@ class SingBoxConfigGenerator(
                 )
             }
             ProxyType.HTTPS -> SingBoxHttpOutbound(
-                tag = DEFAULT_PROXY_OUTBOUND_TAG,
+                tag = tag,
                 server = endpoint.server,
                 serverPort = port,
                 username = username,
@@ -236,6 +373,9 @@ class SingBoxConfigGenerator(
         const val ANDROID_PRIVATE_DNS_PORT = 853
     }
 }
+
+/** Outbound tag of a proxy used by routing rules. */
+fun proxyOutboundTag(proxyId: Long): String = "$DEFAULT_PROXY_OUTBOUND_TAG-$proxyId"
 
 private fun String.isNumericAddressLiteral(): Boolean {
     val value = trim()

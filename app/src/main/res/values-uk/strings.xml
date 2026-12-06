@@ -417,5 +417,5 @@
     <string name="routing_rule_error_regex">Рядок %1$d: некоректний регулярний вираз.</string>
     <string name="routing_rule_error_regex_unsupported">Рядок %1$d: випереджальні та ретроспективні перевірки, зворотні посилання, атомарні групи й надзахланні квантифікатори не підтримуються.</string>
     <string name="routing_rule_error_too_long">Рядок %1$d: правило задовге.</string>
-    <string name="routing_rule_error_too_many">У списку понад %1$d правил.</string>
+    <string name="routing_rule_error_too_many">У списку забагато правил (ліміт: %1$d).</string>
 </resources>

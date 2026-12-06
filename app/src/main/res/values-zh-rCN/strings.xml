@@ -408,5 +408,5 @@
     <string name="routing_rule_error_regex">第 %1$d 行：正则表达式无效。</string>
     <string name="routing_rule_error_regex_unsupported">第 %1$d 行：不支持先行断言、后行断言、反向引用、原子组和占有量词。</string>
     <string name="routing_rule_error_too_long">第 %1$d 行：规则过长。</string>
-    <string name="routing_rule_error_too_many">列表中的规则超过 %1$d 条。</string>
+    <string name="routing_rule_error_too_many">列表中的规则过多（上限：%1$d）。</string>
 </resources>

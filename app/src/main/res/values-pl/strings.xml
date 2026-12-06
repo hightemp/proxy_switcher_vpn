@@ -417,5 +417,5 @@
     <string name="routing_rule_error_regex">Wiersz %1$d: nieprawidłowe wyrażenie regularne.</string>
     <string name="routing_rule_error_regex_unsupported">Wiersz %1$d: lookahead, lookbehind, odwołania wsteczne, grupy atomowe i kwantyfikatory zaborcze nie są obsługiwane.</string>
     <string name="routing_rule_error_too_long">Wiersz %1$d: reguła jest za długa.</string>
-    <string name="routing_rule_error_too_many">Lista ma więcej niż %1$d reguł.</string>
+    <string name="routing_rule_error_too_many">Za dużo reguł na liście (limit: %1$d).</string>
 </resources>

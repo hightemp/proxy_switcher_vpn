@@ -417,5 +417,5 @@
     <string name="routing_rule_error_regex">Строка %1$d: некорректное регулярное выражение.</string>
     <string name="routing_rule_error_regex_unsupported">Строка %1$d: опережающие и ретроспективные проверки, обратные ссылки, атомарные группы и сверхжадные квантификаторы не поддерживаются.</string>
     <string name="routing_rule_error_too_long">Строка %1$d: правило слишком длинное.</string>
-    <string name="routing_rule_error_too_many">В списке больше %1$d правил.</string>
+    <string name="routing_rule_error_too_many">В списке слишком много правил (лимит: %1$d).</string>
 </resources>

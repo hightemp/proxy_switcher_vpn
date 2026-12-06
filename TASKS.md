@@ -3359,9 +3359,9 @@ Decisions (agreed with the user on 2026-10-20):
   - `vpn/routing/DomainRuleParser.kt` (new), `res/values*/strings.xml`
   - test: `DomainRuleParserTest`
 
-### TASK-238.3: Routing Config Generation (IMP-13)
+### ✅ TASK-238.3: Routing Config Generation (IMP-13)
 
-- Status: pending
+- Status: done
 - Goal: Generate sing-box outbounds, route rules and DNS rules from a
   resolved routing plan; pure code, fully unit-tested.
 - Implementation notes:
@@ -3398,6 +3398,46 @@ Decisions (agreed with the user on 2026-10-20):
 - Dependencies:
   - TASK-238.2
 - Estimated risk: medium-high (leak-sensitive)
+- Result:
+  - `vpn/routing/RoutingPlan.kt`: `RoutingPlan` (app routes with UIDs,
+    excluded packages, domain routes, planned proxies with endpoints),
+    `RoutingPlan.EMPTY`.
+  - `SingBoxConfig.kt`: `SingBoxDomainMatch` (domain items only, shared by
+    route and DNS rules), `SingBoxUserRouteRule` (`user_id` or domain match
+    → `outbound`, or `action: reject`), `SingBoxDnsRule` (→ `server` or
+    `reject`), DNS `rules`, tun `exclude_package`.
+  - `SingBoxConfigGenerator.generate(..., routingPlan)` and
+    `generateDirect(routingPlan)`: app rules grouped per target, then domain
+    lists in order, after sniff / hijack-dns / 853 reject / UDP 443 drop.
+    Targets: Direct → `direct` (added to proxy mode only when used), the
+    main proxy → `proxy`, another proxy → `proxy-<id>` (created only when
+    used), Block / deleted / unusable proxy (e.g. SSH without a confirmed
+    key) → reject. DNS servers `doh-<tag>` per extra target (`doh-direct`
+    without detour); a target equal to the main route reuses `doh`. Invalid
+    or empty domain lists are skipped.
+- Finding: `Libbox.checkConfig` builds rules (it compiles `domain_regex`,
+  so a lookahead fails) but does **not** resolve outbound or DNS tag
+  references; those are checked by a unit test instead.
+- Verification:
+  - Golden test: with an empty plan the JSON equals the output of the
+    pre-change generator byte for byte (proxy, Direct, both with LAN bypass;
+    golden files captured from the previous code).
+  - Unit tests (10 new): order, target mapping, outbounds and masking,
+    deleted/unusable proxy → reject in route and DNS, DNS rules only from
+    domain lists without `user_id`/`package_name`/`rule_set`/`ip_cidr`,
+    DoH-only servers, Direct main mode, `exclude_package`, skipped lists,
+    reference integrity of every `outbound`/`server`/`detour`/
+    `domain_resolver`. Full suite: 293 tests pass.
+  - Instrumented `RoutingConfigCheckTest` (libbox accepts proxy and Direct
+    configs with every rule kind, configs without rules, and rejects a
+    lookahead regex) plus `RoutingMigrationTest`: 7/7 on API 24 and API 35.
+  - `lintDebug`: no new issues (the limit message was reworded to avoid a
+    plural form).
+- Files changed:
+  - `vpn/routing/RoutingPlan.kt` (new), `vpn/singbox/SingBoxConfig.kt`,
+    `SingBoxConfigGenerator.kt`, `res/values*/strings.xml`
+  - tests: `SingBoxRoutingConfigTest`, `src/test/resources/golden/*.json`,
+    androidTest `RoutingConfigCheckTest`
 
 ### TASK-238.4: Routing In The VPN Runtime (IMP-13)
 

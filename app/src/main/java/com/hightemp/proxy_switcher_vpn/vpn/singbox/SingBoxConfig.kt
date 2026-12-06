@@ -50,14 +50,54 @@ data class SingBoxExperimentalConfig(
 data class SingBoxDnsConfig(
     val servers: List<SingBoxDnsServer>,
     val finalTag: String = DEFAULT_DNS_SERVER_TAG,
-    val strategy: String = "ipv4_only"
+    val strategy: String = "ipv4_only",
+    val rules: List<SingBoxDnsRule> = emptyList()
 ) {
     fun toJsonObject(): JsonObject {
         return buildJsonObject {
             put("servers", JsonArray(servers.map { it.toJsonObject() }))
-            put("rules", JsonArray(emptyList()))
+            put("rules", JsonArray(rules.map { it.toJsonObject() }))
             put("final", finalTag)
             put("strategy", strategy)
+        }
+    }
+}
+
+/**
+ * Domain matchers shared by route and DNS rules. sing-box ORs these items
+ * inside one rule. Only domain items exist here on purpose: `user_id`,
+ * `package_name` and IP rule-sets must never reach DNS rules (TASK-236).
+ */
+data class SingBoxDomainMatch(
+    val domains: List<String> = emptyList(),
+    val suffixes: List<String> = emptyList(),
+    val keywords: List<String> = emptyList(),
+    val regexes: List<String> = emptyList()
+) {
+    val isEmpty: Boolean
+        get() = domains.isEmpty() && suffixes.isEmpty() && keywords.isEmpty() && regexes.isEmpty()
+
+    fun putInto(builder: JsonObjectBuilder) {
+        if (domains.isNotEmpty()) builder.putStringArray("domain", domains)
+        if (suffixes.isNotEmpty()) builder.putStringArray("domain_suffix", suffixes)
+        if (keywords.isNotEmpty()) builder.putStringArray("domain_keyword", keywords)
+        if (regexes.isNotEmpty()) builder.putStringArray("domain_regex", regexes)
+    }
+}
+
+/** DNS rule for a domain list: resolve through [server], or refuse when [server] is null. */
+data class SingBoxDnsRule(
+    val match: SingBoxDomainMatch,
+    val server: String?
+) {
+    fun toJsonObject(): JsonObject {
+        return buildJsonObject {
+            match.putInto(this)
+            if (server == null) {
+                put("action", "reject")
+            } else {
+                put("server", server)
+            }
         }
     }
 }
@@ -115,7 +155,9 @@ data class SingBoxTunInbound(
     val autoRoute: Boolean = true,
     val strictRoute: Boolean = true,
     val routeAddress: List<String>,
-    val stack: String = "gvisor"
+    val stack: String = "gvisor",
+    /** Apps kept out of the VPN (`addDisallowedApplication`). */
+    val excludePackages: List<String> = emptyList()
 ) : SingBoxInbound {
     override fun toJsonObject(): JsonObject {
         return buildJsonObject {
@@ -129,6 +171,9 @@ data class SingBoxTunInbound(
             put("strict_route", strictRoute)
             putStringArray("route_address", routeAddress)
             put("stack", stack)
+            if (excludePackages.isNotEmpty()) {
+                putStringArray("exclude_package", excludePackages)
+            }
         }
     }
 }
@@ -283,6 +328,31 @@ data class SingBoxDnsHijackRouteRule(
         return buildJsonObject {
             put("protocol", protocol)
             put("action", "hijack-dns")
+        }
+    }
+}
+
+/**
+ * Routing rule from the user's rules: apps by [userIds] or a domain list by
+ * [match]. Traffic goes to [outbound]; null means reject (Block, or a proxy
+ * that no longer exists).
+ */
+data class SingBoxUserRouteRule(
+    val userIds: List<Int> = emptyList(),
+    val match: SingBoxDomainMatch = SingBoxDomainMatch(),
+    val outbound: String?
+) : SingBoxRouteRule {
+    override fun toJsonObject(): JsonObject {
+        return buildJsonObject {
+            if (userIds.isNotEmpty()) {
+                put("user_id", JsonArray(userIds.map { JsonPrimitive(it) }))
+            }
+            match.putInto(this)
+            if (outbound == null) {
+                put("action", "reject")
+            } else {
+                put("outbound", outbound)
+            }
         }
     }
 }

@@ -408,5 +408,5 @@
     <string name="routing_rule_error_regex">%1$d 行目: 正規表現が無効です。</string>
     <string name="routing_rule_error_regex_unsupported">%1$d 行目: 先読み、後読み、後方参照、アトミックグループ、強欲な量指定子には対応していません。</string>
     <string name="routing_rule_error_too_long">%1$d 行目: ルールが長すぎます。</string>
-    <string name="routing_rule_error_too_many">リストのルールが %1$d 件を超えています。</string>
+    <string name="routing_rule_error_too_many">リストのルールが多すぎます（上限: %1$d）。</string>
 </resources>
