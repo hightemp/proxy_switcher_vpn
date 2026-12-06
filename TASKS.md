@@ -3791,6 +3791,25 @@ Decisions (agreed with the user on 2026-10-20):
   - tests: `RoutingTransferTest`, `RoutingRepositoryTest`,
     `VpnViewModelTest`, `data/local/FakeRoutingDao`
 
+### ✅ TASK-242: Bound The Diagnostics Config Preview (IMP-13 follow-up)
+
+- Status: done
+- Problem: found while taking README screenshots (2026-12-06). With the CN
+  preset (8.7k domains) the masked config preview is a single line of
+  hundreds of KB. Diagnostics rebuilt it on every stats tick (each second)
+  and rendered it in one `Text`; opening Diagnostics grew the app to about
+  1 GB and the low-memory killer stopped the app and the VPN on the API 35
+  emulator. Real phones with country presets would hit the same.
+- Fix (test-first): `VpnDiagnosticsRepository` regenerates the preview only
+  when route, LAN option or routing plan change (cached by key) and shows at
+  most 16,000 characters with a "truncated: N of M characters" note; the
+  exported report uses the same text.
+- Verification: unit test (large plan → truncated preview reused across
+  stats ticks); 328 tests pass. Emulator with RU/CN/DE presets: Diagnostics
+  opens, the process stays at about 200 MB PSS (was ~1 GB and killed).
+- Files changed: `vpn/diagnostics/VpnDiagnosticsRepository.kt`,
+  `VpnDiagnosticsTest`
+
 ## Phase 20: Post-MVP Improvements
 
 ### TASK-200: Evaluate Full UDP Proxying

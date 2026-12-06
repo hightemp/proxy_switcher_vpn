@@ -5,6 +5,7 @@ import com.hightemp.proxy_switcher_vpn.i18n.UserText
 import com.hightemp.proxy_switcher_vpn.service.VpnRuntimeSnapshot
 import com.hightemp.proxy_switcher_vpn.vpn.background.BackgroundHealth
 import com.hightemp.proxy_switcher_vpn.vpn.routing.VpnRouteSelection
+import com.hightemp.proxy_switcher_vpn.vpn.singbox.GeneratedSingBoxConfig
 import com.hightemp.proxy_switcher_vpn.vpn.singbox.SingBoxConfigGenerator
 import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingPlan
 import com.hightemp.proxy_switcher_vpn.vpn.routing.RoutingRules
@@ -22,6 +23,54 @@ data class RoutingDiagnosticsInput(
 )
 
 class VpnDiagnosticsRepository @Inject constructor() {
+    private data class PreviewKey(
+        val route: VpnRouteSelection?,
+        val bypassLocalNetworks: Boolean,
+        val plan: RoutingPlan
+    )
+
+    /** Diagnostics refresh with every stats tick; the config only changes with route and rules. */
+    @Volatile
+    private var cachedPreview: Pair<PreviewKey, GeneratedSingBoxConfig?>? = null
+
+    @Volatile
+    private var cachedTruncated: Pair<String, String>? = null
+
+    private fun preview(
+        routeSelection: VpnRouteSelection?,
+        bypassLocalNetworks: Boolean,
+        plan: RoutingPlan
+    ): GeneratedSingBoxConfig? {
+        val key = PreviewKey(routeSelection, bypassLocalNetworks, plan)
+        cachedPreview?.takeIf { it.first == key }?.let { return it.second }
+        val configGenerator = SingBoxConfigGenerator(
+            tunConfig = TunConfig.mvpDefault(bypassLocalNetworks = bypassLocalNetworks)
+        )
+        val generated = when (routeSelection) {
+            VpnRouteSelection.Direct -> runCatching { configGenerator.generateDirect(plan) }.getOrNull()
+            is VpnRouteSelection.Proxy -> runCatching {
+                configGenerator.generate(routeSelection.proxy, routingPlan = plan)
+            }.getOrNull()
+            null -> null
+        }
+        cachedPreview = key to generated
+        return generated
+    }
+
+    /** Country lists make the config hundreds of KB; the screen shows the start only. */
+    private fun truncatePreview(preview: String): String {
+        if (preview.length <= PREVIEW_LIMIT) return preview
+        cachedTruncated?.takeIf { it.first === preview }?.let { return it.second }
+        val truncated = preview.take(PREVIEW_LIMIT) +
+            "\n… (truncated: ${preview.length - PREVIEW_LIMIT} of ${preview.length} characters not shown)"
+        cachedTruncated = preview to truncated
+        return truncated
+    }
+
+    companion object {
+        const val PREVIEW_LIMIT = 16_000
+    }
+
     fun diagnostics(
         permissionStatus: Flow<VpnPermissionDiagnosticStatus>,
         runtimeState: Flow<VpnRuntimeSnapshot>,
@@ -60,22 +109,13 @@ class VpnDiagnosticsRepository @Inject constructor() {
         bypassLocalNetworks: Boolean = false,
         routing: RoutingDiagnosticsInput = RoutingDiagnosticsInput()
     ): VpnDiagnostics {
-        val configGenerator = SingBoxConfigGenerator(
-            tunConfig = TunConfig.mvpDefault(bypassLocalNetworks = bypassLocalNetworks)
-        )
-        val generatedConfig = when (routeSelection) {
-            VpnRouteSelection.Direct -> runCatching { configGenerator.generateDirect(routing.plan) }.getOrNull()
-            is VpnRouteSelection.Proxy -> runCatching {
-                configGenerator.generate(routeSelection.proxy, routingPlan = routing.plan)
-            }.getOrNull()
-            null -> null
-        }
+        val generatedConfig = preview(routeSelection, bypassLocalNetworks, routing.plan)
         val udpPolicy = generatedConfig?.udpPolicy ?: VpnDiagnostics().udpPolicy
 
         return VpnDiagnostics.fromStats(
             stats = stats,
             udpPolicy = udpPolicy,
-            maskedConfigPreview = generatedConfig?.maskedPreview
+            maskedConfigPreview = generatedConfig?.maskedPreview?.let(::truncatePreview)
         ).copy(
             vpnPermission = VpnDiagnostics.permissionField(permission),
             foregroundService = VpnDiagnostics.foregroundServiceField(runtime.status),

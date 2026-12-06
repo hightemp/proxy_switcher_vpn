@@ -171,6 +171,41 @@ class VpnDiagnosticsTest {
         )
     }
 
+    /** A country list of thousands of domains must not reach the screen (or memory) in full. */
+    @Test
+    fun largeConfigPreviewIsTruncatedAndNotRegeneratedForEveryStatsTick() {
+        val repository = VpnDiagnosticsRepository()
+        val bigList = (1..6000).joinToString("\n") { "site$it.example" }
+        val plan = RoutingPlan(
+            countryRoutes = listOf(
+                com.hightemp.proxy_switcher_vpn.vpn.routing.CountryRoute(
+                    "CN",
+                    com.hightemp.proxy_switcher_vpn.vpn.routing.DomainRuleParser.parse(bigList, maxRules = Int.MAX_VALUE),
+                    null,
+                    RouteTarget.Direct
+                )
+            )
+        )
+        val build = { stats: VpnStats ->
+            repository.buildDiagnostics(
+                permission = VpnPermissionDiagnosticStatus.GRANTED,
+                runtime = VpnRuntimeSnapshot(),
+                routeSelection = VpnRouteSelection.Direct,
+                stats = stats,
+                routing = RoutingDiagnosticsInput(RoutingRules(enabled = true), plan)
+            )
+        }
+
+        val first = build(VpnStats(bytesIn = 1))
+        val preview = first.maskedConfigPreview!!
+        assertTrue(preview.length <= VpnDiagnosticsRepository.PREVIEW_LIMIT + 200)
+        assertTrue(preview.contains("site1.example"))
+        assertFalse(preview.contains("site6000.example"))
+        assertTrue(preview.contains("truncated"))
+        // Same route and rules, new counters: the preview is reused, not rebuilt.
+        assertTrue(preview === build(VpnStats(bytesIn = 2)).maskedConfigPreview)
+    }
+
     @Test
     fun diagnosticsShowLocalNetworksBypassInIpv4RowAndPreview() {
         val repository = VpnDiagnosticsRepository()
