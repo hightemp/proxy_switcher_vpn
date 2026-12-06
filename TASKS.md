@@ -3315,9 +3315,9 @@ Decisions (agreed with the user on 2026-10-20):
     `RoutingRepositoryTest`, `SettingsRepositoryTest`, androidTest
     `RoutingMigrationTest`
 
-### TASK-238.2: Domain Rule Parser (IMP-13)
+### ✅ TASK-238.2: Domain Rule Parser (IMP-13)
 
-- Status: pending
+- Status: done
 - Goal: Turn a domain list text into sing-box matchers with per-line errors.
 - Implementation notes:
   - Lines: plain `example.com` → `domain_suffix` (TASK-236: label-aware);
@@ -3343,6 +3343,21 @@ Decisions (agreed with the user on 2026-10-20):
 - Dependencies:
   - none
 - Estimated risk: low
+- Result:
+  - `vpn/routing/DomainRuleParser.kt`: `ParsedDomainList` (domains,
+    suffixes, keywords, regexes, errors; `isUsable`, `isEmpty`) and
+    `DomainRuleError(line, UserText)`. Also accepts `.example.com`,
+    `*.example.com` and `domain:` as the plain (suffix) form; trailing dots,
+    case and duplicates are normalized; IDN → punycode via `java.net.IDN`.
+  - RE2 check is a small scanner that skips escapes and character classes,
+    so `\+\+` or `[(?=]` are not false positives.
+  - Strings `routing_rule_error_*` (7) in 12 locales.
+- Verification: 8 new unit tests (every prefix, normalization, IDN, error
+  line numbers, each rejected RE2 construct, look-alike valid regexes,
+  limits, empty text); full suite 283 tests pass.
+- Files changed:
+  - `vpn/routing/DomainRuleParser.kt` (new), `res/values*/strings.xml`
+  - test: `DomainRuleParserTest`
 
 ### TASK-238.3: Routing Config Generation (IMP-13)
 

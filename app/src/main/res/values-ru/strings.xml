@@ -411,4 +411,11 @@
     <string name="proxy_field_ssh_username">Логин</string>
     <string name="settings_local_networks">Локальные сети мимо VPN</string>
     <string name="settings_local_networks_body">Роутер, принтеры, трансляция на ТВ и другие устройства в вашей Wi-Fi-сети остаются доступны. Адреса 10.x, 172.16–31.x, 192.168.x, link-local и multicast.</string>
+    <string name="routing_rule_error_prefix">Строка %1$d: неизвестный префикс «%2$s». Используйте full:, keyword: или regexp:.</string>
+    <string name="routing_rule_error_empty">Строка %1$d: пустое правило.</string>
+    <string name="routing_rule_error_domain">Строка %1$d: некорректное доменное имя.</string>
+    <string name="routing_rule_error_regex">Строка %1$d: некорректное регулярное выражение.</string>
+    <string name="routing_rule_error_regex_unsupported">Строка %1$d: опережающие и ретроспективные проверки, обратные ссылки, атомарные группы и сверхжадные квантификаторы не поддерживаются.</string>
+    <string name="routing_rule_error_too_long">Строка %1$d: правило слишком длинное.</string>
+    <string name="routing_rule_error_too_many">В списке больше %1$d правил.</string>
 </resources>

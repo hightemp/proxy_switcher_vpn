@@ -415,4 +415,11 @@
     <string name="proxy_field_ssh_username">Username</string>
     <string name="settings_local_networks">Local networks bypass VPN</string>
     <string name="settings_local_networks_body">Router, printers, casting and other devices on your Wi-Fi stay reachable. Covers 10.x, 172.16–31.x, 192.168.x, link-local and multicast addresses.</string>
+    <string name="routing_rule_error_prefix">Line %1$d: unknown prefix “%2$s”. Use full:, keyword: or regexp:.</string>
+    <string name="routing_rule_error_empty">Line %1$d: the rule is empty.</string>
+    <string name="routing_rule_error_domain">Line %1$d: not a valid domain name.</string>
+    <string name="routing_rule_error_regex">Line %1$d: invalid regular expression.</string>
+    <string name="routing_rule_error_regex_unsupported">Line %1$d: lookahead, lookbehind, backreferences, atomic groups and possessive quantifiers are not supported.</string>
+    <string name="routing_rule_error_too_long">Line %1$d: the rule is too long.</string>
+    <string name="routing_rule_error_too_many">The list has more than %1$d rules.</string>
 </resources>

@@ -408,4 +408,11 @@
     <string name="proxy_field_ssh_username">Nome utente</string>
     <string name="settings_local_networks">Reti locali fuori dalla VPN</string>
     <string name="settings_local_networks_body">Router, stampanti, trasmissione alla TV e altri dispositivi della tua Wi-Fi restano raggiungibili. Riguarda gli indirizzi 10.x, 172.16–31.x, 192.168.x, link-local e multicast.</string>
+    <string name="routing_rule_error_prefix">Riga %1$d: prefisso sconosciuto «%2$s». Usa full:, keyword: o regexp:.</string>
+    <string name="routing_rule_error_empty">Riga %1$d: la regola è vuota.</string>
+    <string name="routing_rule_error_domain">Riga %1$d: nome di dominio non valido.</string>
+    <string name="routing_rule_error_regex">Riga %1$d: espressione regolare non valida.</string>
+    <string name="routing_rule_error_regex_unsupported">Riga %1$d: lookahead, lookbehind, riferimenti all’indietro, gruppi atomici e quantificatori possessivi non sono supportati.</string>
+    <string name="routing_rule_error_too_long">Riga %1$d: la regola è troppo lunga.</string>
+    <string name="routing_rule_error_too_many">L’elenco contiene più di %1$d regole.</string>
 </resources>

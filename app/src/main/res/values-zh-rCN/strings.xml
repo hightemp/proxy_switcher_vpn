@@ -402,4 +402,11 @@
     <string name="proxy_field_ssh_username">用户名</string>
     <string name="settings_local_networks">本地网络不经过 VPN</string>
     <string name="settings_local_networks_body">路由器、打印机、投屏以及 Wi-Fi 中的其他设备保持可访问。适用于 10.x、172.16–31.x、192.168.x、链路本地和组播地址。</string>
+    <string name="routing_rule_error_prefix">第 %1$d 行：未知前缀“%2$s”。请使用 full:、keyword: 或 regexp:。</string>
+    <string name="routing_rule_error_empty">第 %1$d 行：规则为空。</string>
+    <string name="routing_rule_error_domain">第 %1$d 行：域名无效。</string>
+    <string name="routing_rule_error_regex">第 %1$d 行：正则表达式无效。</string>
+    <string name="routing_rule_error_regex_unsupported">第 %1$d 行：不支持先行断言、后行断言、反向引用、原子组和占有量词。</string>
+    <string name="routing_rule_error_too_long">第 %1$d 行：规则过长。</string>
+    <string name="routing_rule_error_too_many">列表中的规则超过 %1$d 条。</string>
 </resources>

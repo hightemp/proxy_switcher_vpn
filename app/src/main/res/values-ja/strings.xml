@@ -402,4 +402,11 @@
     <string name="proxy_field_ssh_username">ユーザー名</string>
     <string name="settings_local_networks">ローカルネットワークは VPN を通さない</string>
     <string name="settings_local_networks_body">ルーター、プリンター、キャスト、Wi-Fi 内のその他の機器に引き続きアクセスできます。10.x、172.16–31.x、192.168.x、リンクローカル、マルチキャストのアドレスが対象です。</string>
+    <string name="routing_rule_error_prefix">%1$d 行目: 不明なプレフィックス「%2$s」です。full:、keyword:、regexp: のいずれかを使ってください。</string>
+    <string name="routing_rule_error_empty">%1$d 行目: ルールが空です。</string>
+    <string name="routing_rule_error_domain">%1$d 行目: 有効なドメイン名ではありません。</string>
+    <string name="routing_rule_error_regex">%1$d 行目: 正規表現が無効です。</string>
+    <string name="routing_rule_error_regex_unsupported">%1$d 行目: 先読み、後読み、後方参照、アトミックグループ、強欲な量指定子には対応していません。</string>
+    <string name="routing_rule_error_too_long">%1$d 行目: ルールが長すぎます。</string>
+    <string name="routing_rule_error_too_many">リストのルールが %1$d 件を超えています。</string>
 </resources>

@@ -411,4 +411,11 @@
     <string name="proxy_field_ssh_username">Nazwa użytkownika</string>
     <string name="settings_local_networks">Sieci lokalne z pominięciem VPN</string>
     <string name="settings_local_networks_body">Router, drukarki, przesyłanie na TV i inne urządzenia w Twojej sieci Wi-Fi pozostają dostępne. Dotyczy adresów 10.x, 172.16–31.x, 192.168.x, link-local i multicast.</string>
+    <string name="routing_rule_error_prefix">Wiersz %1$d: nieznany prefiks „%2$s”. Użyj full:, keyword: lub regexp:.</string>
+    <string name="routing_rule_error_empty">Wiersz %1$d: reguła jest pusta.</string>
+    <string name="routing_rule_error_domain">Wiersz %1$d: nieprawidłowa nazwa domeny.</string>
+    <string name="routing_rule_error_regex">Wiersz %1$d: nieprawidłowe wyrażenie regularne.</string>
+    <string name="routing_rule_error_regex_unsupported">Wiersz %1$d: lookahead, lookbehind, odwołania wsteczne, grupy atomowe i kwantyfikatory zaborcze nie są obsługiwane.</string>
+    <string name="routing_rule_error_too_long">Wiersz %1$d: reguła jest za długa.</string>
+    <string name="routing_rule_error_too_many">Lista ma więcej niż %1$d reguł.</string>
 </resources>

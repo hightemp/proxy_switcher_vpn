@@ -405,4 +405,11 @@
     <string name="proxy_field_ssh_username">Benutzername</string>
     <string name="settings_local_networks">Lokale Netzwerke ohne VPN</string>
     <string name="settings_local_networks_body">Router, Drucker, Casting und andere Geräte in Ihrem WLAN bleiben erreichbar. Gilt für 10.x, 172.16–31.x, 192.168.x, Link-Local- und Multicast-Adressen.</string>
+    <string name="routing_rule_error_prefix">Zeile %1$d: unbekanntes Präfix „%2$s“. Verwenden Sie full:, keyword: oder regexp:.</string>
+    <string name="routing_rule_error_empty">Zeile %1$d: Die Regel ist leer.</string>
+    <string name="routing_rule_error_domain">Zeile %1$d: kein gültiger Domainname.</string>
+    <string name="routing_rule_error_regex">Zeile %1$d: ungültiger regulärer Ausdruck.</string>
+    <string name="routing_rule_error_regex_unsupported">Zeile %1$d: Lookahead, Lookbehind, Rückverweise, atomare Gruppen und possessive Quantoren werden nicht unterstützt.</string>
+    <string name="routing_rule_error_too_long">Zeile %1$d: Die Regel ist zu lang.</string>
+    <string name="routing_rule_error_too_many">Die Liste enthält mehr als %1$d Regeln.</string>
 </resources>
