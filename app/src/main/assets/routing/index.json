@@ -1,0 +1,1510 @@
+{
+ "version": 1,
+ "countries": [
+  {
+   "code": "AD",
+   "tlds": [
+    "ad"
+   ]
+  },
+  {
+   "code": "AE",
+   "tlds": [
+    "ae",
+    "xn--mgbaam7a8h"
+   ]
+  },
+  {
+   "code": "AF",
+   "tlds": [
+    "af"
+   ]
+  },
+  {
+   "code": "AG",
+   "tlds": [
+    "ag"
+   ]
+  },
+  {
+   "code": "AI",
+   "tlds": [
+    "ai"
+   ]
+  },
+  {
+   "code": "AL",
+   "tlds": [
+    "al"
+   ]
+  },
+  {
+   "code": "AM",
+   "tlds": [
+    "am",
+    "xn--y9a3aq"
+   ]
+  },
+  {
+   "code": "AO",
+   "tlds": [
+    "ao"
+   ]
+  },
+  {
+   "code": "AQ",
+   "tlds": [
+    "aq"
+   ]
+  },
+  {
+   "code": "AR",
+   "tlds": [
+    "ar"
+   ]
+  },
+  {
+   "code": "AS",
+   "tlds": [
+    "as"
+   ]
+  },
+  {
+   "code": "AT",
+   "tlds": [
+    "at"
+   ]
+  },
+  {
+   "code": "AU",
+   "tlds": [
+    "au"
+   ]
+  },
+  {
+   "code": "AW",
+   "tlds": [
+    "aw"
+   ]
+  },
+  {
+   "code": "AX",
+   "tlds": [
+    "ax"
+   ]
+  },
+  {
+   "code": "AZ",
+   "tlds": [
+    "az"
+   ]
+  },
+  {
+   "code": "BA",
+   "tlds": [
+    "ba"
+   ]
+  },
+  {
+   "code": "BB",
+   "tlds": [
+    "bb"
+   ]
+  },
+  {
+   "code": "BD",
+   "tlds": [
+    "bd"
+   ]
+  },
+  {
+   "code": "BE",
+   "tlds": [
+    "be"
+   ]
+  },
+  {
+   "code": "BF",
+   "tlds": [
+    "bf"
+   ]
+  },
+  {
+   "code": "BG",
+   "tlds": [
+    "bg",
+    "xn--90ae"
+   ]
+  },
+  {
+   "code": "BH",
+   "tlds": [
+    "bh"
+   ]
+  },
+  {
+   "code": "BI",
+   "tlds": [
+    "bi"
+   ]
+  },
+  {
+   "code": "BJ",
+   "tlds": [
+    "bj"
+   ]
+  },
+  {
+   "code": "BL",
+   "tlds": [
+    "bl"
+   ]
+  },
+  {
+   "code": "BM",
+   "tlds": [
+    "bm"
+   ]
+  },
+  {
+   "code": "BN",
+   "tlds": [
+    "bn"
+   ]
+  },
+  {
+   "code": "BO",
+   "tlds": [
+    "bo"
+   ]
+  },
+  {
+   "code": "BQ",
+   "tlds": [
+    "bq"
+   ]
+  },
+  {
+   "code": "BR",
+   "tlds": [
+    "br"
+   ]
+  },
+  {
+   "code": "BS",
+   "tlds": [
+    "bs"
+   ]
+  },
+  {
+   "code": "BT",
+   "tlds": [
+    "bt"
+   ]
+  },
+  {
+   "code": "BV",
+   "tlds": [
+    "bv"
+   ]
+  },
+  {
+   "code": "BW",
+   "tlds": [
+    "bw"
+   ]
+  },
+  {
+   "code": "BY",
+   "tlds": [
+    "by",
+    "xn--90ais"
+   ]
+  },
+  {
+   "code": "BZ",
+   "tlds": [
+    "bz"
+   ]
+  },
+  {
+   "code": "CA",
+   "tlds": [
+    "ca"
+   ]
+  },
+  {
+   "code": "CC",
+   "tlds": [
+    "cc"
+   ]
+  },
+  {
+   "code": "CD",
+   "tlds": [
+    "cd"
+   ]
+  },
+  {
+   "code": "CF",
+   "tlds": [
+    "cf"
+   ]
+  },
+  {
+   "code": "CG",
+   "tlds": [
+    "cg"
+   ]
+  },
+  {
+   "code": "CH",
+   "tlds": [
+    "ch"
+   ]
+  },
+  {
+   "code": "CI",
+   "tlds": [
+    "ci"
+   ]
+  },
+  {
+   "code": "CK",
+   "tlds": [
+    "ck"
+   ]
+  },
+  {
+   "code": "CL",
+   "tlds": [
+    "cl"
+   ]
+  },
+  {
+   "code": "CM",
+   "tlds": [
+    "cm"
+   ]
+  },
+  {
+   "code": "CN",
+   "tlds": [
+    "cn",
+    "xn--fiqs8s",
+    "xn--fiqz9s"
+   ],
+   "domains": "domains/cn.txt"
+  },
+  {
+   "code": "CO",
+   "tlds": [
+    "co"
+   ]
+  },
+  {
+   "code": "CR",
+   "tlds": [
+    "cr"
+   ]
+  },
+  {
+   "code": "CU",
+   "tlds": [
+    "cu"
+   ]
+  },
+  {
+   "code": "CV",
+   "tlds": [
+    "cv"
+   ]
+  },
+  {
+   "code": "CW",
+   "tlds": [
+    "cw"
+   ]
+  },
+  {
+   "code": "CY",
+   "tlds": [
+    "cy"
+   ]
+  },
+  {
+   "code": "CZ",
+   "tlds": [
+    "cz"
+   ]
+  },
+  {
+   "code": "DE",
+   "tlds": [
+    "de"
+   ]
+  },
+  {
+   "code": "DJ",
+   "tlds": [
+    "dj"
+   ]
+  },
+  {
+   "code": "DK",
+   "tlds": [
+    "dk"
+   ]
+  },
+  {
+   "code": "DM",
+   "tlds": [
+    "dm"
+   ]
+  },
+  {
+   "code": "DO",
+   "tlds": [
+    "do"
+   ]
+  },
+  {
+   "code": "DZ",
+   "tlds": [
+    "dz"
+   ]
+  },
+  {
+   "code": "EC",
+   "tlds": [
+    "ec"
+   ]
+  },
+  {
+   "code": "EE",
+   "tlds": [
+    "ee"
+   ]
+  },
+  {
+   "code": "EG",
+   "tlds": [
+    "eg",
+    "xn--wgbh1c"
+   ]
+  },
+  {
+   "code": "ER",
+   "tlds": [
+    "er"
+   ]
+  },
+  {
+   "code": "ES",
+   "tlds": [
+    "es"
+   ]
+  },
+  {
+   "code": "ET",
+   "tlds": [
+    "et"
+   ]
+  },
+  {
+   "code": "FI",
+   "tlds": [
+    "fi"
+   ]
+  },
+  {
+   "code": "FJ",
+   "tlds": [
+    "fj"
+   ]
+  },
+  {
+   "code": "FK",
+   "tlds": [
+    "fk"
+   ]
+  },
+  {
+   "code": "FM",
+   "tlds": [
+    "fm"
+   ]
+  },
+  {
+   "code": "FO",
+   "tlds": [
+    "fo"
+   ]
+  },
+  {
+   "code": "FR",
+   "tlds": [
+    "fr"
+   ]
+  },
+  {
+   "code": "GA",
+   "tlds": [
+    "ga"
+   ]
+  },
+  {
+   "code": "GB",
+   "tlds": [
+    "gb",
+    "uk"
+   ]
+  },
+  {
+   "code": "GD",
+   "tlds": [
+    "gd"
+   ]
+  },
+  {
+   "code": "GE",
+   "tlds": [
+    "ge",
+    "xn--node"
+   ]
+  },
+  {
+   "code": "GF",
+   "tlds": [
+    "gf"
+   ]
+  },
+  {
+   "code": "GG",
+   "tlds": [
+    "gg"
+   ]
+  },
+  {
+   "code": "GH",
+   "tlds": [
+    "gh"
+   ]
+  },
+  {
+   "code": "GI",
+   "tlds": [
+    "gi"
+   ]
+  },
+  {
+   "code": "GL",
+   "tlds": [
+    "gl"
+   ]
+  },
+  {
+   "code": "GM",
+   "tlds": [
+    "gm"
+   ]
+  },
+  {
+   "code": "GN",
+   "tlds": [
+    "gn"
+   ]
+  },
+  {
+   "code": "GP",
+   "tlds": [
+    "gp"
+   ]
+  },
+  {
+   "code": "GQ",
+   "tlds": [
+    "gq"
+   ]
+  },
+  {
+   "code": "GR",
+   "tlds": [
+    "gr",
+    "xn--qxam"
+   ]
+  },
+  {
+   "code": "GS",
+   "tlds": [
+    "gs"
+   ]
+  },
+  {
+   "code": "GT",
+   "tlds": [
+    "gt"
+   ]
+  },
+  {
+   "code": "GU",
+   "tlds": [
+    "gu"
+   ]
+  },
+  {
+   "code": "GW",
+   "tlds": [
+    "gw"
+   ]
+  },
+  {
+   "code": "GY",
+   "tlds": [
+    "gy"
+   ]
+  },
+  {
+   "code": "HK",
+   "tlds": [
+    "hk",
+    "xn--j6w193g"
+   ]
+  },
+  {
+   "code": "HM",
+   "tlds": [
+    "hm"
+   ]
+  },
+  {
+   "code": "HN",
+   "tlds": [
+    "hn"
+   ]
+  },
+  {
+   "code": "HR",
+   "tlds": [
+    "hr"
+   ]
+  },
+  {
+   "code": "HT",
+   "tlds": [
+    "ht"
+   ]
+  },
+  {
+   "code": "HU",
+   "tlds": [
+    "hu"
+   ]
+  },
+  {
+   "code": "ID",
+   "tlds": [
+    "id"
+   ]
+  },
+  {
+   "code": "IE",
+   "tlds": [
+    "ie"
+   ]
+  },
+  {
+   "code": "IL",
+   "tlds": [
+    "il"
+   ]
+  },
+  {
+   "code": "IM",
+   "tlds": [
+    "im"
+   ]
+  },
+  {
+   "code": "IN",
+   "tlds": [
+    "in",
+    "xn--h2brj9c"
+   ]
+  },
+  {
+   "code": "IO",
+   "tlds": [
+    "io"
+   ]
+  },
+  {
+   "code": "IQ",
+   "tlds": [
+    "iq"
+   ]
+  },
+  {
+   "code": "IR",
+   "tlds": [
+    "ir",
+    "xn--mgba3a4f16a"
+   ],
+   "domains": "domains/ir.txt"
+  },
+  {
+   "code": "IS",
+   "tlds": [
+    "is"
+   ]
+  },
+  {
+   "code": "IT",
+   "tlds": [
+    "it"
+   ]
+  },
+  {
+   "code": "JE",
+   "tlds": [
+    "je"
+   ]
+  },
+  {
+   "code": "JM",
+   "tlds": [
+    "jm"
+   ]
+  },
+  {
+   "code": "JO",
+   "tlds": [
+    "jo"
+   ]
+  },
+  {
+   "code": "JP",
+   "tlds": [
+    "jp"
+   ]
+  },
+  {
+   "code": "KE",
+   "tlds": [
+    "ke"
+   ]
+  },
+  {
+   "code": "KG",
+   "tlds": [
+    "kg"
+   ]
+  },
+  {
+   "code": "KH",
+   "tlds": [
+    "kh"
+   ]
+  },
+  {
+   "code": "KI",
+   "tlds": [
+    "ki"
+   ]
+  },
+  {
+   "code": "KM",
+   "tlds": [
+    "km"
+   ]
+  },
+  {
+   "code": "KN",
+   "tlds": [
+    "kn"
+   ]
+  },
+  {
+   "code": "KP",
+   "tlds": [
+    "kp"
+   ]
+  },
+  {
+   "code": "KR",
+   "tlds": [
+    "kr",
+    "xn--3e0b707e"
+   ]
+  },
+  {
+   "code": "KW",
+   "tlds": [
+    "kw"
+   ]
+  },
+  {
+   "code": "KY",
+   "tlds": [
+    "ky"
+   ]
+  },
+  {
+   "code": "KZ",
+   "tlds": [
+    "kz",
+    "xn--80ao21a"
+   ]
+  },
+  {
+   "code": "LA",
+   "tlds": [
+    "la"
+   ]
+  },
+  {
+   "code": "LB",
+   "tlds": [
+    "lb"
+   ]
+  },
+  {
+   "code": "LC",
+   "tlds": [
+    "lc"
+   ]
+  },
+  {
+   "code": "LI",
+   "tlds": [
+    "li"
+   ]
+  },
+  {
+   "code": "LK",
+   "tlds": [
+    "lk"
+   ]
+  },
+  {
+   "code": "LR",
+   "tlds": [
+    "lr"
+   ]
+  },
+  {
+   "code": "LS",
+   "tlds": [
+    "ls"
+   ]
+  },
+  {
+   "code": "LT",
+   "tlds": [
+    "lt"
+   ]
+  },
+  {
+   "code": "LU",
+   "tlds": [
+    "lu"
+   ]
+  },
+  {
+   "code": "LV",
+   "tlds": [
+    "lv"
+   ]
+  },
+  {
+   "code": "LY",
+   "tlds": [
+    "ly"
+   ]
+  },
+  {
+   "code": "MA",
+   "tlds": [
+    "ma"
+   ]
+  },
+  {
+   "code": "MC",
+   "tlds": [
+    "mc"
+   ]
+  },
+  {
+   "code": "MD",
+   "tlds": [
+    "md"
+   ]
+  },
+  {
+   "code": "ME",
+   "tlds": [
+    "me"
+   ]
+  },
+  {
+   "code": "MF",
+   "tlds": [
+    "mf"
+   ]
+  },
+  {
+   "code": "MG",
+   "tlds": [
+    "mg"
+   ]
+  },
+  {
+   "code": "MH",
+   "tlds": [
+    "mh"
+   ]
+  },
+  {
+   "code": "MK",
+   "tlds": [
+    "mk",
+    "xn--d1alf"
+   ]
+  },
+  {
+   "code": "ML",
+   "tlds": [
+    "ml"
+   ]
+  },
+  {
+   "code": "MM",
+   "tlds": [
+    "mm"
+   ]
+  },
+  {
+   "code": "MN",
+   "tlds": [
+    "mn",
+    "xn--l1acc"
+   ]
+  },
+  {
+   "code": "MO",
+   "tlds": [
+    "mo"
+   ]
+  },
+  {
+   "code": "MP",
+   "tlds": [
+    "mp"
+   ]
+  },
+  {
+   "code": "MQ",
+   "tlds": [
+    "mq"
+   ]
+  },
+  {
+   "code": "MR",
+   "tlds": [
+    "mr"
+   ]
+  },
+  {
+   "code": "MS",
+   "tlds": [
+    "ms"
+   ]
+  },
+  {
+   "code": "MT",
+   "tlds": [
+    "mt"
+   ]
+  },
+  {
+   "code": "MU",
+   "tlds": [
+    "mu"
+   ]
+  },
+  {
+   "code": "MV",
+   "tlds": [
+    "mv"
+   ]
+  },
+  {
+   "code": "MW",
+   "tlds": [
+    "mw"
+   ]
+  },
+  {
+   "code": "MX",
+   "tlds": [
+    "mx"
+   ]
+  },
+  {
+   "code": "MY",
+   "tlds": [
+    "my"
+   ]
+  },
+  {
+   "code": "MZ",
+   "tlds": [
+    "mz"
+   ]
+  },
+  {
+   "code": "NA",
+   "tlds": [
+    "na"
+   ]
+  },
+  {
+   "code": "NC",
+   "tlds": [
+    "nc"
+   ]
+  },
+  {
+   "code": "NE",
+   "tlds": [
+    "ne"
+   ]
+  },
+  {
+   "code": "NG",
+   "tlds": [
+    "ng"
+   ]
+  },
+  {
+   "code": "NI",
+   "tlds": [
+    "ni"
+   ]
+  },
+  {
+   "code": "NL",
+   "tlds": [
+    "nl"
+   ]
+  },
+  {
+   "code": "NO",
+   "tlds": [
+    "no"
+   ]
+  },
+  {
+   "code": "NP",
+   "tlds": [
+    "np"
+   ]
+  },
+  {
+   "code": "NR",
+   "tlds": [
+    "nr"
+   ]
+  },
+  {
+   "code": "NU",
+   "tlds": [
+    "nu"
+   ]
+  },
+  {
+   "code": "NZ",
+   "tlds": [
+    "nz"
+   ]
+  },
+  {
+   "code": "OM",
+   "tlds": [
+    "om"
+   ]
+  },
+  {
+   "code": "PA",
+   "tlds": [
+    "pa"
+   ]
+  },
+  {
+   "code": "PE",
+   "tlds": [
+    "pe"
+   ]
+  },
+  {
+   "code": "PF",
+   "tlds": [
+    "pf"
+   ]
+  },
+  {
+   "code": "PG",
+   "tlds": [
+    "pg"
+   ]
+  },
+  {
+   "code": "PH",
+   "tlds": [
+    "ph"
+   ]
+  },
+  {
+   "code": "PK",
+   "tlds": [
+    "pk"
+   ]
+  },
+  {
+   "code": "PL",
+   "tlds": [
+    "pl"
+   ]
+  },
+  {
+   "code": "PM",
+   "tlds": [
+    "pm"
+   ]
+  },
+  {
+   "code": "PN",
+   "tlds": [
+    "pn"
+   ]
+  },
+  {
+   "code": "PR",
+   "tlds": [
+    "pr"
+   ]
+  },
+  {
+   "code": "PS",
+   "tlds": [
+    "ps"
+   ]
+  },
+  {
+   "code": "PT",
+   "tlds": [
+    "pt"
+   ]
+  },
+  {
+   "code": "PW",
+   "tlds": [
+    "pw"
+   ]
+  },
+  {
+   "code": "PY",
+   "tlds": [
+    "py"
+   ]
+  },
+  {
+   "code": "QA",
+   "tlds": [
+    "qa"
+   ]
+  },
+  {
+   "code": "RE",
+   "tlds": [
+    "re"
+   ]
+  },
+  {
+   "code": "RO",
+   "tlds": [
+    "ro"
+   ]
+  },
+  {
+   "code": "RS",
+   "tlds": [
+    "rs",
+    "xn--90a3ac"
+   ]
+  },
+  {
+   "code": "RU",
+   "tlds": [
+    "ru",
+    "su",
+    "xn--p1ai"
+   ],
+   "domains": "domains/ru.txt"
+  },
+  {
+   "code": "RW",
+   "tlds": [
+    "rw"
+   ]
+  },
+  {
+   "code": "SA",
+   "tlds": [
+    "sa",
+    "xn--mgberp4a5d4ar"
+   ]
+  },
+  {
+   "code": "SB",
+   "tlds": [
+    "sb"
+   ]
+  },
+  {
+   "code": "SC",
+   "tlds": [
+    "sc"
+   ]
+  },
+  {
+   "code": "SD",
+   "tlds": [
+    "sd"
+   ]
+  },
+  {
+   "code": "SE",
+   "tlds": [
+    "se"
+   ]
+  },
+  {
+   "code": "SG",
+   "tlds": [
+    "sg",
+    "xn--yfro4i67o"
+   ]
+  },
+  {
+   "code": "SH",
+   "tlds": [
+    "sh"
+   ]
+  },
+  {
+   "code": "SI",
+   "tlds": [
+    "si"
+   ]
+  },
+  {
+   "code": "SJ",
+   "tlds": [
+    "sj"
+   ]
+  },
+  {
+   "code": "SK",
+   "tlds": [
+    "sk"
+   ]
+  },
+  {
+   "code": "SL",
+   "tlds": [
+    "sl"
+   ]
+  },
+  {
+   "code": "SM",
+   "tlds": [
+    "sm"
+   ]
+  },
+  {
+   "code": "SN",
+   "tlds": [
+    "sn"
+   ]
+  },
+  {
+   "code": "SO",
+   "tlds": [
+    "so"
+   ]
+  },
+  {
+   "code": "SR",
+   "tlds": [
+    "sr"
+   ]
+  },
+  {
+   "code": "SS",
+   "tlds": [
+    "ss"
+   ]
+  },
+  {
+   "code": "ST",
+   "tlds": [
+    "st"
+   ]
+  },
+  {
+   "code": "SV",
+   "tlds": [
+    "sv"
+   ]
+  },
+  {
+   "code": "SX",
+   "tlds": [
+    "sx"
+   ]
+  },
+  {
+   "code": "SY",
+   "tlds": [
+    "sy"
+   ]
+  },
+  {
+   "code": "SZ",
+   "tlds": [
+    "sz"
+   ]
+  },
+  {
+   "code": "TC",
+   "tlds": [
+    "tc"
+   ]
+  },
+  {
+   "code": "TD",
+   "tlds": [
+    "td"
+   ]
+  },
+  {
+   "code": "TG",
+   "tlds": [
+    "tg"
+   ]
+  },
+  {
+   "code": "TH",
+   "tlds": [
+    "th",
+    "xn--o3cw4h"
+   ]
+  },
+  {
+   "code": "TJ",
+   "tlds": [
+    "tj"
+   ]
+  },
+  {
+   "code": "TK",
+   "tlds": [
+    "tk"
+   ]
+  },
+  {
+   "code": "TL",
+   "tlds": [
+    "tl"
+   ]
+  },
+  {
+   "code": "TM",
+   "tlds": [
+    "tm"
+   ]
+  },
+  {
+   "code": "TN",
+   "tlds": [
+    "tn"
+   ]
+  },
+  {
+   "code": "TO",
+   "tlds": [
+    "to"
+   ]
+  },
+  {
+   "code": "TR",
+   "tlds": [
+    "tr"
+   ]
+  },
+  {
+   "code": "TT",
+   "tlds": [
+    "tt"
+   ]
+  },
+  {
+   "code": "TV",
+   "tlds": [
+    "tv"
+   ]
+  },
+  {
+   "code": "TW",
+   "tlds": [
+    "tw",
+    "xn--kpry57d",
+    "xn--kprw13d"
+   ]
+  },
+  {
+   "code": "TZ",
+   "tlds": [
+    "tz"
+   ]
+  },
+  {
+   "code": "UA",
+   "tlds": [
+    "ua",
+    "xn--j1amh"
+   ]
+  },
+  {
+   "code": "UG",
+   "tlds": [
+    "ug"
+   ]
+  },
+  {
+   "code": "UM",
+   "tlds": [
+    "um"
+   ]
+  },
+  {
+   "code": "US",
+   "tlds": [
+    "us"
+   ]
+  },
+  {
+   "code": "UY",
+   "tlds": [
+    "uy"
+   ]
+  },
+  {
+   "code": "UZ",
+   "tlds": [
+    "uz"
+   ]
+  },
+  {
+   "code": "VA",
+   "tlds": [
+    "va"
+   ]
+  },
+  {
+   "code": "VC",
+   "tlds": [
+    "vc"
+   ]
+  },
+  {
+   "code": "VE",
+   "tlds": [
+    "ve"
+   ]
+  },
+  {
+   "code": "VG",
+   "tlds": [
+    "vg"
+   ]
+  },
+  {
+   "code": "VI",
+   "tlds": [
+    "vi"
+   ]
+  },
+  {
+   "code": "VN",
+   "tlds": [
+    "vn"
+   ]
+  },
+  {
+   "code": "VU",
+   "tlds": [
+    "vu"
+   ]
+  },
+  {
+   "code": "WF",
+   "tlds": [
+    "wf"
+   ]
+  },
+  {
+   "code": "WS",
+   "tlds": [
+    "ws"
+   ]
+  },
+  {
+   "code": "XK",
+   "tlds": [
+    "xk"
+   ]
+  },
+  {
+   "code": "YE",
+   "tlds": [
+    "ye"
+   ]
+  },
+  {
+   "code": "YT",
+   "tlds": [
+    "yt"
+   ]
+  },
+  {
+   "code": "ZA",
+   "tlds": [
+    "za"
+   ]
+  },
+  {
+   "code": "ZM",
+   "tlds": [
+    "zm"
+   ]
+  },
+  {
+   "code": "ZW",
+   "tlds": [
+    "zw"
+   ]
+  }
+ ]
+}

@@ -3620,7 +3620,8 @@ Decisions (agreed with the user on 2026-10-20):
 - Not done here: the acceptance check "app → second proxy shows that
   proxy's exit IP" needs a second reachable proxy with its own exit; the
   routing to `proxy-<id>` itself was verified in TASK-236 and by the
-  generator tests.
+  generator tests. The user will check it on their phone with two real proxies
+  (agreed 2026-12-06).
 - Files changed:
   - `ui/viewmodel/RoutingViewModel.kt`, `ui/screens/RoutingScreen.kt`,
     `vpn/routing/InstalledApps.kt` (new); `di/ProxyModule.kt`,

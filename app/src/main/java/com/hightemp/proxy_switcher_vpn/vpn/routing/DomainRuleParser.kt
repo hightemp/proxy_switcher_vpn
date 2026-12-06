@@ -51,7 +51,8 @@ object DomainRuleParser {
     private val LABEL = Regex("[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?")
     private val KNOWN_PREFIXES = setOf("domain", "full", "keyword", "regexp")
 
-    fun parse(text: String): ParsedDomainList {
+    /** [maxRules] is lifted only for the built-in country lists. */
+    fun parse(text: String, maxRules: Int = MAX_RULES): ParsedDomainList {
         val domains = LinkedHashSet<String>()
         val suffixes = LinkedHashSet<String>()
         val keywords = LinkedHashSet<String>()
@@ -97,8 +98,8 @@ object DomainRuleParser {
                 }
             }
         }
-        if (ruleCount > MAX_RULES) {
-            errors.add(0, DomainRuleError(0, UserText.of(R.string.routing_rule_error_too_many, MAX_RULES)))
+        if (ruleCount > maxRules) {
+            errors.add(0, DomainRuleError(0, UserText.of(R.string.routing_rule_error_too_many, maxRules)))
         }
 
         return ParsedDomainList(

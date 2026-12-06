@@ -59,6 +59,19 @@ Copyright (c) 2006 Damien Miller), together with Bouncy Castle
 (`bcprov-jdk18on`, MIT, Copyright (c) 2000-2026 The Legion of the Bouncy Castle
 Inc.).
 
+## Bundled Data (country presets, IMP-13)
+
+- IP Geolocation by DB-IP (https://db-ip.com): "IP to Country Lite"
+  database, licensed under the Creative Commons Attribution 4.0 International
+  License (https://creativecommons.org/licenses/by/4.0/). The app ships its
+  IPv4 ranges per country, converted to sing-box rule-sets
+  (`assets/routing/ip/`); version and checksums are in
+  `assets/routing/provenance.json`.
+- v2fly/domain-list-community (https://github.com/v2fly/domain-list-community),
+  MIT License, Copyright (c) 2018-2019 V2Ray: domain lists
+  `category-ru`, `category-ir`, `geolocation-cn` and `tld-cn`, converted to
+  `assets/routing/domains/`.
+
 JUnit 4 (EPL-1.0) and Hamcrest (BSD-3-Clause) are test-only and are not part of
 the release APK. Gradle, Android Gradle Plugin, KSP, and the other build plugins
 are build-time tools and are not shipped as application runtime code.
