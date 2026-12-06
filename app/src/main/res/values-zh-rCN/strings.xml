@@ -446,4 +446,10 @@
     <string name="routing_list_delete_title">删除列表“%1$s”？</string>
     <string name="routing_list_move_up">上移</string>
     <string name="routing_list_move_down">下移</string>
+    <string name="routing_tab_countries">国家/地区</string>
+    <string name="routing_countries_note">国家/地区按其国家域名（俄罗斯、伊朗和中国另有本地网站列表）和 IP 段匹配。IP 数据为近似值。应用和域名列表优先。</string>
+    <string name="routing_countries_attribution">IP Geolocation by DB-IP</string>
+    <string name="routing_countries_search">搜索国家/地区</string>
+    <string name="routing_country_extended">扩展网站列表</string>
+    <string name="routing_target_off">关闭</string>
 </resources>

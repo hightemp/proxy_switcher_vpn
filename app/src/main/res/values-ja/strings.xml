@@ -446,4 +446,10 @@
     <string name="routing_list_delete_title">リスト「%1$s」を削除しますか？</string>
     <string name="routing_list_move_up">上へ</string>
     <string name="routing_list_move_down">下へ</string>
+    <string name="routing_tab_countries">国・地域</string>
+    <string name="routing_countries_note">国はその国のドメイン（ロシア・イラン・中国は国内サイトのリストも）と IP 範囲で判定します。IP データは概算です。アプリとドメインリストが先に適用されます。</string>
+    <string name="routing_countries_attribution">IP Geolocation by DB-IP</string>
+    <string name="routing_countries_search">国・地域を検索</string>
+    <string name="routing_country_extended">拡張サイトリスト</string>
+    <string name="routing_target_off">オフ</string>
 </resources>

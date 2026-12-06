@@ -7,6 +7,8 @@ import com.hightemp.proxy_switcher_vpn.data.local.ProxyType
 import com.hightemp.proxy_switcher_vpn.data.repository.ProxyRepository
 import com.hightemp.proxy_switcher_vpn.data.repository.RoutingRepository
 import com.hightemp.proxy_switcher_vpn.data.settings.SettingsRepository
+import com.hightemp.proxy_switcher_vpn.vpn.routing.CountryData
+import com.hightemp.proxy_switcher_vpn.vpn.routing.CountryInfo
 import com.hightemp.proxy_switcher_vpn.vpn.routing.DomainListRule
 import com.hightemp.proxy_switcher_vpn.vpn.routing.InstalledApp
 import com.hightemp.proxy_switcher_vpn.vpn.routing.InstalledApps
@@ -30,6 +32,18 @@ class RoutingViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
+    private val defaultLocale = java.util.Locale.getDefault()
+
+    @org.junit.Before
+    fun englishNames() {
+        java.util.Locale.setDefault(java.util.Locale.US)
+    }
+
+    @org.junit.After
+    fun restoreLocale() {
+        java.util.Locale.setDefault(defaultLocale)
+    }
+
     private val routingDao = FakeRoutingDao()
     private val routing = RoutingRepository(routingDao)
     private val dataStore = FakePreferencesDataStore()
@@ -47,6 +61,15 @@ class RoutingViewModelTest {
         proxyRepository = ProxyRepository(ListProxyDao(proxies)),
         installedApps = object : InstalledApps {
             override suspend fun list(): List<InstalledApp> = apps
+        },
+        countryData = object : CountryData {
+            override fun countries() = listOf(
+                CountryInfo("DE", listOf("de")),
+                CountryInfo("RU", listOf("ru", "su", "xn--p1ai"), "domains/ru.txt"),
+                CountryInfo("FR", listOf("fr"))
+            )
+            override fun extendedDomains(country: CountryInfo): String? = null
+            override fun ipRuleSetPath(country: CountryInfo): String? = null
         }
     )
 
@@ -152,6 +175,45 @@ class RoutingViewModelTest {
         assertFalse(state.isDeleted(RouteTarget.Block))
         assertEquals(1, state.rulesWithDeletedProxy)
         assertEquals(proxies, state.proxies)
+    }
+
+    @Test
+    fun countriesAreNamedSortedWithPresetsFirstAndSearchable() = runTest {
+        routing.setCountryPreset("RU", enabled = true, target = RouteTarget.Direct)
+        val vm = viewModel()
+        backgroundScope.launch { vm.state.collect {} }
+        advanceUntilIdle()
+
+        val rows = vm.state.value.countries
+        assertEquals(listOf("RU", "FR", "DE"), rows.map { it.code })
+        assertEquals("Russia", rows[0].name)
+        assertEquals(RouteTarget.Direct, rows[0].target)
+        assertTrue(rows[0].extendedDomains)
+        assertFalse(rows[1].extendedDomains)
+
+        vm.setCountryQuery("ger")
+        advanceUntilIdle()
+        assertEquals(listOf("DE"), vm.state.value.countries.map { it.code })
+        vm.setCountryQuery("fr")
+        advanceUntilIdle()
+        assertEquals(listOf("FR"), vm.state.value.countries.map { it.code })
+    }
+
+    @Test
+    fun countryTargetIsStoredAndNullRemovesThePreset() = runTest {
+        val vm = viewModel()
+        backgroundScope.launch { vm.state.collect {} }
+        var saved = 0
+
+        vm.setCountryTarget("DE", RouteTarget.Proxy(7)) { saved++ }
+        advanceUntilIdle()
+        assertEquals(RouteTarget.Proxy(7), routing.rules(flowOf(true)).first().countryPresets.single().target)
+        assertTrue(routing.rules(flowOf(true)).first().countryPresets.single().enabled)
+
+        vm.setCountryTarget("DE", null) { saved++ }
+        advanceUntilIdle()
+        assertTrue(routing.rules(flowOf(true)).first().countryPresets.isEmpty())
+        assertEquals(2, saved)
     }
 
     /** Read-only proxy list; the routing screen never edits proxies. */

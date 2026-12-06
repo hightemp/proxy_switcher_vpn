@@ -59,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -69,6 +70,7 @@ import com.hightemp.proxy_switcher_vpn.R
 import com.hightemp.proxy_switcher_vpn.data.local.ProxyEntity
 import com.hightemp.proxy_switcher_vpn.i18n.asString
 import com.hightemp.proxy_switcher_vpn.ui.viewmodel.RoutingAppRow
+import com.hightemp.proxy_switcher_vpn.ui.viewmodel.RoutingCountryRow
 import com.hightemp.proxy_switcher_vpn.ui.viewmodel.RoutingUiState
 import com.hightemp.proxy_switcher_vpn.vpn.routing.DomainListRule
 import com.hightemp.proxy_switcher_vpn.vpn.routing.DomainRuleParser
@@ -85,7 +87,9 @@ data class RoutingActions(
     val onAppTarget: (String, RouteTarget?) -> Unit = { _, _ -> },
     val onSaveList: (DomainListRule) -> Unit = {},
     val onDeleteList: (Long) -> Unit = {},
-    val onMoveList: (Long, Boolean) -> Unit = { _, _ -> }
+    val onMoveList: (Long, Boolean) -> Unit = { _, _ -> },
+    val onCountryQuery: (String) -> Unit = {},
+    val onCountryTarget: (String, RouteTarget?) -> Unit = { _, _ -> }
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,6 +101,7 @@ fun RoutingScreen(
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var pickerFor by remember { mutableStateOf<RoutingAppRow?>(null) }
+    var countryPickerFor by remember { mutableStateOf<RoutingCountryRow?>(null) }
     var editing by remember { mutableStateOf<DomainListRule?>(null) }
     var deleting by remember { mutableStateOf<DomainListRule?>(null) }
 
@@ -125,9 +130,11 @@ fun RoutingScreen(
             TabRow(selectedTabIndex = tab) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.routing_tab_apps)) })
                 Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.routing_tab_domains)) })
+                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text(stringResource(R.string.routing_tab_countries)) })
             }
             when (tab) {
                 0 -> AppsTab(state, actions, onPick = { pickerFor = it })
+                2 -> CountriesTab(state, actions, onPick = { countryPickerFor = it })
                 else -> DomainsTab(
                     state = state,
                     onAdd = { editing = DomainListRule(0, "", true, RouteTarget.Direct, "") },
@@ -151,6 +158,21 @@ fun RoutingScreen(
             onPick = { target ->
                 pickerFor = null
                 actions.onAppTarget(row.packageName, target)
+            }
+        )
+    }
+    countryPickerFor?.let { row ->
+        TargetPickerDialog(
+            title = stringResource(R.string.routing_target_title, row.name),
+            current = row.target,
+            allowDefault = true,
+            forApps = false,
+            state = state,
+            defaultLabel = stringResource(R.string.routing_target_off),
+            onDismiss = { countryPickerFor = null },
+            onPick = { target ->
+                countryPickerFor = null
+                actions.onCountryTarget(row.code, target)
             }
         )
     }
@@ -317,6 +339,77 @@ private fun AppIcon(packageName: String, installed: Boolean) {
 }
 
 @Composable
+private fun CountriesTab(state: RoutingUiState, actions: RoutingActions, onPick: (RoutingCountryRow) -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        item {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.routing_countries_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = stringResource(R.string.routing_countries_attribution),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { uriHandler.openUri(DB_IP_URL) }
+                )
+                OutlinedTextField(
+                    value = state.countryQuery,
+                    onValueChange = actions.onCountryQuery,
+                    label = { Text(stringResource(R.string.routing_countries_search)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+        items(state.countries, key = { it.code }) { row ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onPick(row) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(flagEmoji(row.code), style = MaterialTheme.typography.titleLarge)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp)
+                ) {
+                    Text(row.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = if (row.extendedDomains) {
+                            row.code + " · " + stringResource(R.string.routing_country_extended)
+                        } else {
+                            row.code
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (row.target == null) {
+                    AssistChip(onClick = { onPick(row) }, label = { Text(stringResource(R.string.routing_target_off)) })
+                } else {
+                    TargetChip(target = row.target, state = state, forApps = false, onClick = { onPick(row) })
+                }
+            }
+            HorizontalDivider()
+        }
+    }
+}
+
+/** Regional indicator symbols render as the country flag on most devices. */
+private fun flagEmoji(code: String): String =
+    code.uppercase().filter { it in 'A'..'Z' }.map { char -> String(Character.toChars(0x1F1E6 + (char - 'A'))) }.joinToString("")
+
+private const val DB_IP_URL = "https://db-ip.com"
+
+@Composable
 private fun DomainsTab(
     state: RoutingUiState,
     onAdd: () -> Unit,
@@ -436,10 +529,11 @@ private fun TargetPickerDialog(
     forApps: Boolean,
     state: RoutingUiState,
     onDismiss: () -> Unit,
-    onPick: (RouteTarget?) -> Unit
+    onPick: (RouteTarget?) -> Unit,
+    defaultLabel: String = stringResource(R.string.routing_target_default)
 ) {
     val options = buildList<Pair<RouteTarget?, String>> {
-        if (allowDefault) add(null to stringResource(R.string.routing_target_default))
+        if (allowDefault) add(null to defaultLabel)
         add(RouteTarget.Direct to stringResource(if (forApps) R.string.routing_target_direct_app else R.string.routing_target_direct))
         state.proxies.forEach { proxy ->
             val group = proxy.groupName?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()

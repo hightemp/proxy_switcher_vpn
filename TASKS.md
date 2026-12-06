@@ -3634,9 +3634,9 @@ Decisions (agreed with the user on 2026-10-20):
     `VpnRuntimeControllerTest`, `VpnViewModelTest`
     (`FakePreferencesDataStore` shared)
 
-### TASK-240: Built-in Country Presets (IMP-13)
+### ✅ TASK-240: Built-in Country Presets (IMP-13)
 
-- Status: pending
+- Status: done
 - Goal: Ship country rule-sets and expose them as presets.
 - Implementation notes:
   - Per country: IPv4 `.srs` from DB-IP IP to Country Lite (CC BY 4.0),
@@ -3669,6 +3669,57 @@ Decisions (agreed with the user on 2026-10-20):
 - Dependencies:
   - TASK-238.3, TASK-238.4, TASK-239
 - Estimated risk: medium
+- Result (three commits; ViewModel, builder and generator test-first):
+  - Data: `tools/routing-data/build_routing_data.py` (+ README) builds
+    `assets/routing/`: `ip/<cc>.srs` for 246 countries (IPv4 only, own
+    writer of the sing-box binary format), `domains/{ru,ir,cn}.txt` from
+    v2fly (includes and attributes resolved, `@!<cc>` entries dropped),
+    `index.json` (code, national TLDs incl. IDN in punycode, optional
+    domain file), `provenance.json` (DB-IP 2026-12, v2fly commit
+    `3b638b5`, SHA-256 of every file). Size: 1.9 MB of IP sets + 160 KB of
+    domains; the x86_64 debug APK grew by about 2.4 MB.
+  - `CountryCatalog`/`CountryInfo`, `CountryData` + `AndroidCountryData`
+    (copies a rule-set to `filesDir/routing-<data hash>/` on first use,
+    drops copies of older data).
+  - Plan: `CountryRoute` (TLDs + extended list as domain matchers, IP
+    rule-set path, target); builder skips disabled presets and reports
+    unknown codes; `DomainRuleParser.parse(maxRules)` lifts the limit for
+    built-in lists (CN has 8.7k lines).
+  - Generator: after domain lists, country domain rules (with DNS rules),
+    then country IP rules referencing local binary `rule_set` entries
+    `geoip-<cc>` (route only, never DNS). Golden configs unchanged.
+  - UI: Countries tab (search by name or code, presets first, flag, "extended
+    site list" marker, "Off" instead of "Main route", note that IP data is
+    approximate, clickable "IP Geolocation by DB-IP" attribution).
+  - Notices and license audit list DB-IP (CC BY 4.0) and v2fly (MIT).
+- Verification:
+  - Unit: 320 tests pass (data checksums and parsing of every bundled
+    domain file, country routes in generator and builder, Countries tab
+    ViewModel). `lintDebug`: no new issues.
+  - Instrumented on API 24: libbox loads all 246 `.srs` files, rejects a
+    truncated one, and accepts a generated config with RU, CN, IR, DE, US
+    presets from the real data; 11/11 tests pass.
+  - API 35 through the UI (SSH lab as main proxy): Russia → Block makes a
+    Russian IP (77.88.55.88, request with a non-.ru Host) unreachable, Off
+    makes it answer again (validates the `.srs` writer end to end);
+    Germany → Direct sends `shop.de` directly while `shop.com` goes through
+    the lab.
+  - Test note: toybox `nc` on API 35 closes the socket at stdin EOF, which
+    through the VPN drops the connection before the reply; probes keep stdin
+    open with `(printf ...; sleep 4) | nc -w 6 ...`.
+- Files changed:
+  - `tools/routing-data/`, `app/src/main/assets/routing/`
+  - `vpn/routing/CountryCatalog.kt`, `AndroidCountryData.kt` (new),
+    `RoutingPlan.kt`, `RoutingPlanBuilder.kt`, `DomainRuleParser.kt`,
+    `vpn/singbox/SingBoxConfig.kt`, `SingBoxConfigGenerator.kt`,
+    `di/ProxyModule.kt`, `service/VpnRuntimeController.kt`,
+    `vpn/ProxyVpnService.kt`, `ui/viewmodel/RoutingViewModel.kt`,
+    `ui/screens/RoutingScreen.kt`, `MainActivity.kt`,
+    `res/values*/strings.xml`
+  - `docs/THIRD_PARTY_NOTICES.md`, `docs/legal/dependency-license-audit.md`
+  - tests: `CountryDataAssetsTest`, `SingBoxRoutingConfigTest`,
+    `RoutingPlanBuilderTest`, `RoutingViewModelTest`, `VpnViewModelTest`,
+    androidTest `CountryRuleSetCheckTest`, `RoutingConfigCheckTest`
 
 ### TASK-241: Export And Import Routing Rules (IMP-13)
 

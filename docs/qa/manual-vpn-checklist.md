@@ -266,6 +266,8 @@ Expected results:
 - Changing a rule, a list or the master switch while the VPN runs re-applies the route (log "route switch request").
 - Deleting a proxy used by rules asks for confirmation with the rule count; afterwards its rules show "Proxy deleted (blocked)", the Routing screen warns, and a running VPN re-applies the route.
 - Home shows the routing summary and, when a rule proxy is unreachable, "Proxies used by routing rules are unavailable: …".
+- Countries: a country set to Block makes an IP of that country unreachable even with a foreign `Host`; Off restores it. A country set to Direct sends its national TLD (e.g. `shop.de`) directly.
+- On API 35 keep `nc` stdin open: `(printf 'GET / HTTP/1.0\r\nHost: x\r\n\r\n'; sleep 4) | nc -w 6 <ip> 80`.
 
 ## Upstream Failure Retry And Fail-Closed
 

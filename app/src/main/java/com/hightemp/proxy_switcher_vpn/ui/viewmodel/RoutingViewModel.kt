@@ -6,6 +6,8 @@ import com.hightemp.proxy_switcher_vpn.data.local.ProxyEntity
 import com.hightemp.proxy_switcher_vpn.data.repository.ProxyRepository
 import com.hightemp.proxy_switcher_vpn.data.repository.RoutingRepository
 import com.hightemp.proxy_switcher_vpn.data.settings.SettingsRepository
+import com.hightemp.proxy_switcher_vpn.vpn.routing.CountryData
+import com.hightemp.proxy_switcher_vpn.vpn.routing.CountryInfo
 import com.hightemp.proxy_switcher_vpn.vpn.routing.DomainListRule
 import com.hightemp.proxy_switcher_vpn.vpn.routing.InstalledApp
 import com.hightemp.proxy_switcher_vpn.vpn.routing.InstalledApps
@@ -33,6 +35,15 @@ data class RoutingAppRow(
     val target: RouteTarget?
 )
 
+/** One country of the Countries tab; [target] null means no preset. */
+data class RoutingCountryRow(
+    val code: String,
+    val name: String,
+    val target: RouteTarget?,
+    /** RU, IR, CN: besides national TLDs, a curated list of the country's sites. */
+    val extendedDomains: Boolean
+)
+
 data class RoutingUiState(
     val enabled: Boolean = false,
     val apps: List<RoutingAppRow> = emptyList(),
@@ -40,6 +51,8 @@ data class RoutingUiState(
     val query: String = "",
     val showSystemApps: Boolean = false,
     val domainLists: List<DomainListRule> = emptyList(),
+    val countries: List<RoutingCountryRow> = emptyList(),
+    val countryQuery: String = "",
     val proxies: List<ProxyEntity> = emptyList(),
     val activeRuleCount: Int = 0,
     /** Stored rules whose proxy no longer exists; they block traffic. */
@@ -58,21 +71,23 @@ class RoutingViewModel @Inject constructor(
     private val routingRepository: RoutingRepository,
     private val settingsRepository: SettingsRepository,
     proxyRepository: ProxyRepository,
-    private val installedApps: InstalledApps
+    private val installedApps: InstalledApps,
+    private val countryData: CountryData
 ) : ViewModel() {
     private val installed = MutableStateFlow<List<InstalledApp>?>(null)
     private val query = MutableStateFlow("")
     private val showSystemApps = MutableStateFlow(false)
+    private val countryQuery = MutableStateFlow("")
     private val storedRules = routingRepository.rules(flowOf(true))
     private val enabled = settingsRepository.settings.map { it.routingEnabled }
 
-    private data class Filter(val query: String, val showSystem: Boolean)
+    private data class Filter(val query: String, val showSystem: Boolean, val countryQuery: String)
 
     val state: StateFlow<RoutingUiState> = combine(
         combine(enabled, storedRules, ::Pair),
         proxyRepository.getAllProxies(),
         installed,
-        combine(query, showSystemApps, ::Filter)
+        combine(query, showSystemApps, countryQuery, ::Filter)
     ) { (isEnabled, rules), proxies, apps, filter ->
         val proxyIds = proxies.map { it.id }.toSet()
         val allTargets = rules.apps.values + rules.domainLists.map { it.target } + rules.countryPresets.map { it.target }
@@ -83,6 +98,8 @@ class RoutingViewModel @Inject constructor(
             query = filter.query,
             showSystemApps = filter.showSystem,
             domainLists = rules.domainLists,
+            countries = countryRows(rules.countryPresets.associate { it.code to it.target }, filter.countryQuery),
+            countryQuery = filter.countryQuery,
             proxies = proxies,
             activeRuleCount = rules.copy(enabled = isEnabled).activeRuleCount,
             rulesWithDeletedProxy = allTargets.count { target ->
@@ -103,6 +120,15 @@ class RoutingViewModel @Inject constructor(
 
     fun setShowSystemApps(show: Boolean) {
         showSystemApps.value = show
+    }
+
+    fun setCountryQuery(value: String) {
+        countryQuery.value = value
+    }
+
+    /** `null` removes the preset. */
+    fun setCountryTarget(code: String, target: RouteTarget?, onSaved: () -> Unit) = persist(onSaved) {
+        routingRepository.setCountryPreset(code, enabled = true, target = target)
     }
 
     fun setEnabled(enabled: Boolean, onSaved: () -> Unit) = persist(onSaved) {
@@ -142,6 +168,23 @@ class RoutingViewModel @Inject constructor(
             block()
             onSaved()
         }
+    }
+
+    private val countryNames: List<Pair<CountryInfo, String>> by lazy {
+        val locale = Locale.getDefault()
+        countryData.countries().map { info ->
+            info to Locale("", info.code).getDisplayCountry(locale).ifBlank { info.code }
+        }
+    }
+
+    private fun countryRows(presets: Map<String, RouteTarget>, query: String): List<RoutingCountryRow> {
+        val needle = query.trim().lowercase(Locale.ROOT)
+        return countryNames
+            .map { (info, name) -> RoutingCountryRow(info.code, name, presets[info.code], info.domainsFile != null) }
+            .filter { row ->
+                needle.isEmpty() || row.name.lowercase().contains(needle) || row.code.lowercase(Locale.ROOT) == needle
+            }
+            .sortedWith(compareBy<RoutingCountryRow>({ it.target == null }, { it.name.lowercase() }))
     }
 
     private fun appRows(

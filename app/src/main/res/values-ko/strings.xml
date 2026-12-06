@@ -446,4 +446,10 @@
     <string name="routing_list_delete_title">\"%1$s\" 목록을 삭제할까요?</string>
     <string name="routing_list_move_up">위로</string>
     <string name="routing_list_move_down">아래로</string>
+    <string name="routing_tab_countries">국가</string>
+    <string name="routing_countries_note">국가는 국가 도메인(러시아·이란·중국은 현지 사이트 목록 포함)과 IP 범위로 판별합니다. IP 데이터는 대략적입니다. 앱과 도메인 목록이 먼저 적용됩니다.</string>
+    <string name="routing_countries_attribution">IP Geolocation by DB-IP</string>
+    <string name="routing_countries_search">국가 검색</string>
+    <string name="routing_country_extended">확장 사이트 목록</string>
+    <string name="routing_target_off">끄기</string>
 </resources>

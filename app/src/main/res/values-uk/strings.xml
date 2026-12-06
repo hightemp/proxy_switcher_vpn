@@ -455,4 +455,10 @@
     <string name="routing_list_delete_title">Видалити список «%1$s»?</string>
     <string name="routing_list_move_up">Вище</string>
     <string name="routing_list_move_down">Нижче</string>
+    <string name="routing_tab_countries">Країни</string>
+    <string name="routing_countries_note">Країна визначається за національними доменами (для Росії, Ірану та Китаю ще й за списком місцевих сайтів) і за діапазонами IP. Дані IP приблизні. Застосунки й списки доменів перевіряються раніше.</string>
+    <string name="routing_countries_attribution">IP Geolocation by DB-IP</string>
+    <string name="routing_countries_search">Пошук країн</string>
+    <string name="routing_country_extended">розширений список сайтів</string>
+    <string name="routing_target_off">Вимк.</string>
 </resources>

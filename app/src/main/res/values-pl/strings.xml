@@ -455,4 +455,10 @@
     <string name="routing_list_delete_title">Usunąć listę „%1$s”?</string>
     <string name="routing_list_move_up">W górę</string>
     <string name="routing_list_move_down">W dół</string>
+    <string name="routing_tab_countries">Kraje</string>
+    <string name="routing_countries_note">Kraj rozpoznaje się po domenach krajowych (dla Rosji, Iranu i Chin także po liście lokalnych witryn) oraz po zakresach IP. Dane IP są przybliżone. Aplikacje i listy domen działają wcześniej.</string>
+    <string name="routing_countries_attribution">IP Geolocation by DB-IP</string>
+    <string name="routing_countries_search">Szukaj krajów</string>
+    <string name="routing_country_extended">rozszerzona lista witryn</string>
+    <string name="routing_target_off">Wył.</string>
 </resources>

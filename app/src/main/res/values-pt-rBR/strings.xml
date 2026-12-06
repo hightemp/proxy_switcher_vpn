@@ -452,4 +452,10 @@
     <string name="routing_list_delete_title">Excluir a lista “%1$s”?</string>
     <string name="routing_list_move_up">Mover para cima</string>
     <string name="routing_list_move_down">Mover para baixo</string>
+    <string name="routing_tab_countries">Países</string>
+    <string name="routing_countries_note">Um país é reconhecido pelos domínios nacionais (e, para Rússia, Irã e China, por uma lista de sites locais) e pelos intervalos de IP. Os dados de IP são aproximados. Apps e listas de domínios valem antes.</string>
+    <string name="routing_countries_attribution">IP Geolocation by DB-IP</string>
+    <string name="routing_countries_search">Buscar países</string>
+    <string name="routing_country_extended">lista ampliada de sites</string>
+    <string name="routing_target_off">Desativado</string>
 </resources>

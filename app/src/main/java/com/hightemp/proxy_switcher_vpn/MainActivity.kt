@@ -154,7 +154,9 @@ class MainActivity : AppCompatActivity() {
                                 onAppTarget = { pkg, target -> routingViewModel.setAppTarget(pkg, target, reapply) },
                                 onSaveList = { routingViewModel.saveDomainList(it, reapply) },
                                 onDeleteList = { routingViewModel.deleteDomainList(it, reapply) },
-                                onMoveList = { id, up -> routingViewModel.moveDomainList(id, up, reapply) }
+                                onMoveList = { id, up -> routingViewModel.moveDomainList(id, up, reapply) },
+                                onCountryQuery = routingViewModel::setCountryQuery,
+                                onCountryTarget = { code, target -> routingViewModel.setCountryTarget(code, target, reapply) }
                             )
                         )
                     }
