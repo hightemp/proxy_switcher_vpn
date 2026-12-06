@@ -25,9 +25,23 @@ O app não altera as configurações de proxy do sistema Android. Ele usa
 
 Upstreams compatíveis: SOCKS5, HTTP, HTTPS (HTTP CONNECT sobre TLS) e servidores SSH.
 
+## Roteamento
+
+As regras de roteamento enviam apps, domínios e países escolhidos diretamente,
+por outro proxy, ou os bloqueiam:
+
+- apps: Direto (fora da VPN), outro proxy ou bloqueio;
+- listas de domínios com linhas `example.com`, `full:`, `keyword:` e `regexp:`;
+- países: domínios nacionais e intervalos de IP de 246 países (DB-IP), além de
+  listas de sites para Rússia, Irã e China;
+- redes locais (10.x, 172.16–31.x, 192.168.x) ficam fora da VPN por padrão.
+
+As regras são fail-closed: se o proxy de uma regra sumir, o tráfego é bloqueado
+em vez de desviado. Veja [como o roteamento funciona](ROUTING.md) (em inglês).
+
 ## Capturas de tela
 
-Feitas no app de depuração (v0.5.0) no Android API 35. Os perfis de proxy usam
+Feitas no app de depuração (v0.6.0) no Android API 35. Os perfis de proxy usam
 apenas endereços TEST-NET reservados e não contêm credenciais; os resultados das
 verificações de proxy são dados de exemplo.
 
@@ -49,10 +63,12 @@ verificações de proxy são dados de exemplo.
     <td align="center"><img src="screenshots/diagnostics.png" width="320" alt="Diagnóstico de VPN" /></td>
   </tr>
   <tr>
-    <th colspan="2">Registros de VPN filtrados</th>
+    <th>Regras de roteamento</th>
+    <th>Registros de VPN filtrados</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="screenshots/logs.png" width="320" alt="Registros de VPN filtrados" /></td>
+    <td align="center"><img src="screenshots/routing.png" width="320" alt="Regras de roteamento" /></td>
+    <td align="center"><img src="screenshots/logs.png" width="320" alt="Registros de VPN filtrados" /></td>
   </tr>
 </table>
 
@@ -80,6 +96,7 @@ Os valores vêm de `gradle/libbox.properties`, verificado durante o build.
 - somente IPv4;
 - IPv6 explicitamente não é compatível;
 - UDP/443 é bloqueado por padrão para evitar que QUIC/HTTP3 contorne o proxy;
+- regras de domínio precisam de SNI TLS ou `Host` HTTP; os dados de IP dos países são aproximados;
 - um upstream SSH transporta apenas TCP, e a chave do servidor precisa ser confirmada no editor do proxy antes do primeiro início; se a chave do servidor mudar, a VPN para;
 - se o proxy upstream selecionado continuar indisponível após as tentativas,
   a VPN para em modo fail-closed;

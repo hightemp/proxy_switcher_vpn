@@ -23,9 +23,22 @@ Android のシステムプロキシ設定は変更しません。`VpnService` �
 
 対応するアップストリーム：SOCKS5、HTTP、HTTPS（TLS 上の HTTP CONNECT）、SSH サーバー。
 
+## ルーティング
+
+ルーティングルールで、選んだアプリ・ドメイン・国を直接接続、別のプロキシ経由、
+またはブロックにできます。
+
+- アプリ: 直接接続（VPN 外）、別のプロキシ、ブロック
+- `example.com`、`full:`、`keyword:`、`regexp:` の行で書くドメインリスト
+- 国: 246 か国の国別ドメインと IP 範囲（DB-IP）、ロシア・イラン・中国のサイトリスト
+- ローカルネットワーク（10.x、172.16–31.x、192.168.x）は既定で VPN を通りません
+
+ルールは fail-closed です。ルールのプロキシが無くなると、迂回せずブロックします。
+詳しくは[ルーティングの仕組み](ROUTING.md)（英語）をご覧ください。
+
 ## スクリーンショット
 
-Android API 35 上のデバッグ版アプリ（v0.5.0）で撮影しました。プロキシのプロファイルには予約済みの TEST-NET アドレスのみを使い、認証情報は含みません。プロキシのチェック結果はサンプルデータです。
+Android API 35 上のデバッグ版アプリ（v0.6.0）で撮影しました。プロキシのプロファイルには予約済みの TEST-NET アドレスのみを使い、認証情報は含みません。プロキシのチェック結果はサンプルデータです。
 
 <table>
   <tr>
@@ -45,10 +58,12 @@ Android API 35 上のデバッグ版アプリ（v0.5.0）で撮影しました�
     <td align="center"><img src="screenshots/diagnostics.png" width="320" alt="VPN 診断" /></td>
   </tr>
   <tr>
-    <th colspan="2">絞り込んだ VPN ログ</th>
+    <th>ルーティングルール</th>
+    <th>絞り込んだ VPN ログ</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="screenshots/logs.png" width="320" alt="絞り込んだ VPN ログ" /></td>
+    <td align="center"><img src="screenshots/routing.png" width="320" alt="ルーティングルール" /></td>
+    <td align="center"><img src="screenshots/logs.png" width="320" alt="絞り込んだ VPN ログ" /></td>
   </tr>
 </table>
 
@@ -70,6 +85,7 @@ Android API 35 上のデバッグ版アプリ（v0.5.0）で撮影しました�
 - IPv4 のみ。
 - IPv6 には明示的に対応していません。
 - QUIC/HTTP3 による迂回を防ぐため、UDP/443 はデフォルトでブロックされます。
+- ドメインルールには TLS SNI または HTTP `Host` が必要です。国の IP データは概算です。
 - SSH アップストリームは TCP のみを転送し、初回起動前にプロキシ編集画面でサーバー鍵を確認する必要があります。サーバー鍵が変わると VPN は停止します。
 - 選択したアップストリームプロキシが再試行後も利用できない場合、VPN は fail-closed で停止します。
 - 直接接続モードは明示的に選ぶもので、黙って代替手段として使われることはありません。

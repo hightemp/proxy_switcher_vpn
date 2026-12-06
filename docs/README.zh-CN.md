@@ -23,9 +23,20 @@
 
 支持的上游：SOCKS5、HTTP、HTTPS（基于 TLS 的 HTTP CONNECT）和 SSH 服务器。
 
+## 路由
+
+路由规则可让所选应用、域名和国家/地区直连、经其他代理，或将其阻止：
+
+- 应用：直连（不经过 VPN）、其他代理或阻止；
+- 域名列表，每行可写 `example.com`、`full:`、`keyword:`、`regexp:`；
+- 国家/地区：246 个国家/地区的国家域名和 IP 段（DB-IP），以及俄罗斯、伊朗和中国的网站列表；
+- 本地网络（10.x、172.16–31.x、192.168.x）默认不经过 VPN。
+
+规则采用 fail-closed：规则使用的代理不存在时会阻止流量，而不是绕行。参见[路由工作原理](ROUTING.md)（英文）。
+
 ## 截图
 
-截取自 Android API 35 上的调试版应用（v0.5.0）。代理配置只使用保留的 TEST-NET 地址，不含任何凭据；代理检测结果为示例数据。
+截取自 Android API 35 上的调试版应用（v0.6.0）。代理配置只使用保留的 TEST-NET 地址，不含任何凭据；代理检测结果为示例数据。
 
 <table>
   <tr>
@@ -45,10 +56,12 @@
     <td align="center"><img src="screenshots/diagnostics.png" width="320" alt="VPN 诊断" /></td>
   </tr>
   <tr>
-    <th colspan="2">筛选后的 VPN 日志</th>
+    <th>路由规则</th>
+    <th>筛选后的 VPN 日志</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="screenshots/logs.png" width="320" alt="筛选后的 VPN 日志" /></td>
+    <td align="center"><img src="screenshots/routing.png" width="320" alt="路由规则" /></td>
+    <td align="center"><img src="screenshots/logs.png" width="320" alt="筛选后的 VPN 日志" /></td>
   </tr>
 </table>
 
@@ -70,6 +83,7 @@
 - 仅支持 IPv4；
 - 明确不支持 IPv6；
 - 默认拦截 UDP/443，防止 QUIC/HTTP3 绕过代理；
+- 域名规则需要 TLS SNI 或 HTTP `Host`；国家/地区 IP 数据为近似值；
 - SSH 上游仅传输 TCP，首次启动前需在代理编辑器中确认其服务器密钥；服务器密钥变更时 VPN 会停止；
 - 如果所选上游代理在重试后仍不可用，VPN 会以 fail-closed 方式停止；
 - 直连模式需要明确选择，绝不会被悄悄用作后备方案；

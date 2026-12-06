@@ -26,9 +26,23 @@ utilise `VpnService` et un cœur sing-box intégré.
 
 Upstreams pris en charge : SOCKS5, HTTP, HTTPS (HTTP CONNECT sur TLS) et serveurs SSH.
 
+## Routage
+
+Les règles de routage envoient les applis, domaines et pays choisis en direct,
+via un autre proxy, ou les bloquent :
+
+- applis : Direct (hors VPN), autre proxy ou blocage ;
+- listes de domaines avec des lignes `example.com`, `full:`, `keyword:` et `regexp:` ;
+- pays : domaines nationaux et plages IP pour 246 pays (DB-IP), plus des listes
+  de sites pour la Russie, l’Iran et la Chine ;
+- les réseaux locaux (10.x, 172.16–31.x, 192.168.x) contournent le VPN par défaut.
+
+Les règles sont fail-closed : si le proxy d’une règle a disparu, le trafic est
+bloqué au lieu d’être redirigé. Voir [le fonctionnement du routage](ROUTING.md) (en anglais).
+
 ## Captures d’écran
 
-Prises sur l’application de débogage (v0.5.0) sous Android API 35. Les profils
+Prises sur l’application de débogage (v0.6.0) sous Android API 35. Les profils
 de proxy n’utilisent que des adresses TEST-NET réservées et ne contiennent aucun
 identifiant ; les résultats de vérification des proxys sont des données d’exemple.
 
@@ -50,10 +64,12 @@ identifiant ; les résultats de vérification des proxys sont des données d’e
     <td align="center"><img src="screenshots/diagnostics.png" width="320" alt="Diagnostic VPN" /></td>
   </tr>
   <tr>
-    <th colspan="2">Journaux VPN filtrés</th>
+    <th>Règles de routage</th>
+    <th>Journaux VPN filtrés</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="screenshots/logs.png" width="320" alt="Journaux VPN filtrés" /></td>
+    <td align="center"><img src="screenshots/routing.png" width="320" alt="Règles de routage" /></td>
+    <td align="center"><img src="screenshots/logs.png" width="320" alt="Journaux VPN filtrés" /></td>
   </tr>
 </table>
 
@@ -81,6 +97,7 @@ Ces valeurs proviennent de `gradle/libbox.properties`, vérifié lors de la comp
 - IPv4 uniquement ;
 - IPv6 n’est explicitement pas pris en charge ;
 - UDP/443 est bloqué par défaut pour éviter que QUIC/HTTP3 contourne le
+- les règles de domaine nécessitent un SNI TLS ou un `Host` HTTP ; les données IP des pays sont approximatives ;
   proxy ;
 - un upstream SSH ne transporte que le TCP, et sa clé de serveur doit être confirmée dans l’éditeur de proxy avant le premier démarrage ; une clé de serveur modifiée arrête le VPN ;
 - si le proxy amont sélectionné reste indisponible après les nouvelles

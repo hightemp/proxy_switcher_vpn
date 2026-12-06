@@ -26,9 +26,23 @@ Die App ändert keine Android-System-Proxy-Einstellungen. Sie nutzt
 
 Unterstützte Upstreams: SOCKS5, HTTP, HTTPS (HTTP CONNECT über TLS) und SSH-Server.
 
+## Routing
+
+Routing-Regeln leiten ausgewählte Apps, Domains und Länder direkt, über einen
+anderen Proxy oder blockieren sie:
+
+- Apps: Direkt (außerhalb des VPN), anderer Proxy oder Blockieren;
+- Domainlisten mit Zeilen wie `example.com`, `full:`, `keyword:` und `regexp:`;
+- Länder: nationale Domains und IP-Bereiche für 246 Länder (DB-IP) sowie
+  Websitelisten für Russland, Iran und China;
+- lokale Netzwerke (10.x, 172.16–31.x, 192.168.x) umgehen das VPN standardmäßig.
+
+Regeln sind fail-closed: Fehlt der Proxy einer Regel, wird blockiert statt
+umgeleitet. Siehe [wie das Routing funktioniert](ROUTING.md) (Englisch).
+
 ## Screenshots
 
-Aufgenommen mit der Debug-App (v0.5.0) unter Android API 35. Die Proxy-Profile
+Aufgenommen mit der Debug-App (v0.6.0) unter Android API 35. Die Proxy-Profile
 verwenden nur reservierte TEST-NET-Adressen und enthalten keine Zugangsdaten; die
 Ergebnisse der Proxy-Prüfung sind Beispieldaten.
 
@@ -50,10 +64,12 @@ Ergebnisse der Proxy-Prüfung sind Beispieldaten.
     <td align="center"><img src="screenshots/diagnostics.png" width="320" alt="VPN-Diagnose" /></td>
   </tr>
   <tr>
-    <th colspan="2">Gefiltertes VPN-Protokoll</th>
+    <th>Routing-Regeln</th>
+    <th>Gefiltertes VPN-Protokoll</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="screenshots/logs.png" width="320" alt="Gefiltertes VPN-Protokoll" /></td>
+    <td align="center"><img src="screenshots/routing.png" width="320" alt="Routing-Regeln" /></td>
+    <td align="center"><img src="screenshots/logs.png" width="320" alt="Gefiltertes VPN-Protokoll" /></td>
   </tr>
 </table>
 
@@ -81,6 +97,7 @@ Die Werte stammen aus `gradle/libbox.properties`, das der Build prüft.
 - nur IPv4;
 - IPv6 wird ausdrücklich nicht unterstützt;
 - UDP/443 ist standardmäßig blockiert, damit QUIC/HTTP3 den Proxy nicht
+- Domainregeln brauchen TLS-SNI oder HTTP-`Host`; IP-Daten der Länder sind ungefähr;
   umgeht;
 - ein SSH-Upstream überträgt nur TCP, und sein Serverschlüssel muss vor dem ersten Start im Proxy-Editor bestätigt werden; ein geänderter Serverschlüssel stoppt das VPN;
 - bleibt der ausgewählte Upstream-Proxy nach Wiederholungen nicht erreichbar,

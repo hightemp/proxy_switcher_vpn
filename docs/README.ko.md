@@ -23,9 +23,22 @@ Android 시스템 프록시 설정은 변경하지 않습니다. `VpnService`와
 
 지원하는 업스트림: SOCKS5, HTTP, HTTPS(TLS 위의 HTTP CONNECT), SSH 서버.
 
+## 라우팅
+
+라우팅 규칙으로 선택한 앱, 도메인, 국가를 직접 연결하거나 다른 프록시로
+보내거나 차단할 수 있습니다.
+
+- 앱: 직접 연결(VPN 밖), 다른 프록시 또는 차단
+- `example.com`, `full:`, `keyword:`, `regexp:` 줄로 작성하는 도메인 목록
+- 국가: 246개 국가의 국가 도메인과 IP 범위(DB-IP), 러시아·이란·중국 사이트 목록
+- 로컬 네트워크(10.x, 172.16–31.x, 192.168.x)는 기본적으로 VPN을 우회합니다
+
+규칙은 fail-closed로 동작합니다. 규칙의 프록시가 없어지면 우회하지 않고 차단합니다.
+자세한 내용은 [라우팅 작동 방식](ROUTING.md)(영어)을 참고하세요.
+
 ## 스크린샷
 
-Android API 35에서 디버그 앱(v0.5.0)으로 촬영했습니다. 프록시 프로필은 예약된 TEST-NET 주소만 사용하며 인증 정보가 없습니다. 프록시 검사 결과는 예시 데이터입니다.
+Android API 35에서 디버그 앱(v0.6.0)으로 촬영했습니다. 프록시 프로필은 예약된 TEST-NET 주소만 사용하며 인증 정보가 없습니다. 프록시 검사 결과는 예시 데이터입니다.
 
 <table>
   <tr>
@@ -45,10 +58,12 @@ Android API 35에서 디버그 앱(v0.5.0)으로 촬영했습니다. 프록시 �
     <td align="center"><img src="screenshots/diagnostics.png" width="320" alt="VPN 진단" /></td>
   </tr>
   <tr>
-    <th colspan="2">필터링한 VPN 로그</th>
+    <th>라우팅 규칙</th>
+    <th>필터링한 VPN 로그</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="screenshots/logs.png" width="320" alt="필터링한 VPN 로그" /></td>
+    <td align="center"><img src="screenshots/routing.png" width="320" alt="라우팅 규칙" /></td>
+    <td align="center"><img src="screenshots/logs.png" width="320" alt="필터링한 VPN 로그" /></td>
   </tr>
 </table>
 
@@ -70,6 +85,7 @@ Android API 35에서 디버그 앱(v0.5.0)으로 촬영했습니다. 프록시 �
 - IPv4만 지원합니다.
 - IPv6는 명시적으로 지원하지 않습니다.
 - QUIC/HTTP3가 프록시를 우회하지 않도록 UDP/443은 기본적으로 차단됩니다.
+- 도메인 규칙에는 TLS SNI 또는 HTTP `Host`가 필요하며, 국가 IP 데이터는 대략적입니다.
 - SSH 업스트림은 TCP만 전달하며, 처음 시작하기 전에 프록시 편집기에서 서버 키를 확인해야 합니다. 서버 키가 바뀌면 VPN이 중지됩니다.
 - 선택한 업스트림 프록시가 재시도 후에도 사용할 수 없으면 VPN은 fail-closed 방식으로 중지됩니다.
 - 직접 연결 모드는 명시적으로 선택해야 하며, 대체 수단으로 몰래 사용되지 않습니다.

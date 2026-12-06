@@ -25,9 +25,23 @@ i wbudowanego rdzenia sing-box.
 
 Obsługiwane upstreamy: SOCKS5, HTTP, HTTPS (HTTP CONNECT przez TLS) i serwery SSH.
 
+## Routing
+
+Reguły routingu kierują wybrane aplikacje, domeny i kraje bezpośrednio, przez
+inne proxy albo je blokują:
+
+- aplikacje: Bezpośrednio (poza VPN), inne proxy lub blokada;
+- listy domen z wierszami `example.com`, `full:`, `keyword:` i `regexp:`;
+- kraje: domeny krajowe i zakresy IP dla 246 krajów (DB-IP) oraz listy witryn
+  dla Rosji, Iranu i Chin;
+- sieci lokalne (10.x, 172.16–31.x, 192.168.x) domyślnie omijają VPN.
+
+Reguły działają w trybie fail-closed: gdy proxy reguły zniknie, ruch jest
+blokowany zamiast przekierowany. Zobacz [jak działa routing](ROUTING.md) (po angielsku).
+
 ## Zrzuty ekranu
 
-Wykonane w aplikacji debug (v0.5.0) na Android API 35. Profile proxy używają
+Wykonane w aplikacji debug (v0.6.0) na Android API 35. Profile proxy używają
 tylko zastrzeżonych adresów TEST-NET i nie zawierają danych logowania; wyniki
 sprawdzania proxy są przykładowe.
 
@@ -49,10 +63,12 @@ sprawdzania proxy są przykładowe.
     <td align="center"><img src="screenshots/diagnostics.png" width="320" alt="Diagnostyka VPN" /></td>
   </tr>
   <tr>
-    <th colspan="2">Przefiltrowane logi VPN</th>
+    <th>Reguły routingu</th>
+    <th>Przefiltrowane logi VPN</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="screenshots/logs.png" width="320" alt="Przefiltrowane logi VPN" /></td>
+    <td align="center"><img src="screenshots/routing.png" width="320" alt="Reguły routingu" /></td>
+    <td align="center"><img src="screenshots/logs.png" width="320" alt="Przefiltrowane logi VPN" /></td>
   </tr>
 </table>
 
@@ -79,6 +95,7 @@ Wartości pochodzą z `gradle/libbox.properties`, sprawdzanego podczas budowania
 - tylko IPv4;
 - IPv6 nie jest obsługiwane;
 - UDP/443 jest domyślnie blokowane, aby QUIC/HTTP3 nie omijał proxy;
+- reguły domen wymagają TLS SNI lub nagłówka HTTP `Host`; dane IP krajów są przybliżone;
 - upstream SSH przenosi tylko TCP, a jego klucz serwera trzeba potwierdzić w edytorze proxy przed pierwszym uruchomieniem; zmiana klucza serwera zatrzymuje VPN;
 - jeśli wybrane nadrzędne proxy pozostaje niedostępne po ponowieniach, VPN
   zatrzymuje się w trybie fail-closed;

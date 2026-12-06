@@ -25,9 +25,23 @@ and an embedded sing-box core.
 
 Supported upstreams: SOCKS5, HTTP, HTTPS (HTTP CONNECT over TLS) and SSH servers.
 
+## Routing
+
+Routing rules send chosen apps, domains and countries directly, through
+another proxy, or block them:
+
+- apps: Direct (outside the VPN), another proxy or Block;
+- domain lists with `example.com`, `full:`, `keyword:` and `regexp:` lines;
+- countries: national domains and IP ranges for 246 countries (DB-IP), plus
+  site lists for Russia, Iran and China;
+- local networks (10.x, 172.16–31.x, 192.168.x) bypass the VPN by default.
+
+Rules fail closed: a rule whose proxy is gone blocks instead of falling back.
+See [how routing works](ROUTING.md).
+
 ## Screenshots
 
-Captured from the debug app (v0.5.0) on Android API 35. Proxy profiles use only
+Captured from the debug app (v0.6.0) on Android API 35. Proxy profiles use only
 reserved TEST-NET addresses and contain no credentials; proxy check results are
 sample data.
 
@@ -49,10 +63,12 @@ sample data.
     <td align="center"><img src="screenshots/diagnostics.png" width="320" alt="VPN diagnostics" /></td>
   </tr>
   <tr>
-    <th colspan="2">Filtered VPN logs</th>
+    <th>Routing rules</th>
+    <th>Filtered VPN logs</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="screenshots/logs.png" width="320" alt="Filtered VPN logs" /></td>
+    <td align="center"><img src="screenshots/routing.png" width="320" alt="Routing rules" /></td>
+    <td align="center"><img src="screenshots/logs.png" width="320" alt="Filtered VPN logs" /></td>
   </tr>
 </table>
 
@@ -79,6 +95,7 @@ The values come from `gradle/libbox.properties`, which the build verifies.
 - IPv4 only;
 - IPv6 is explicitly unsupported;
 - UDP/443 is blocked by default to avoid QUIC/HTTP3 bypass;
+- domain rules need a TLS SNI or HTTP `Host`; country IP data is approximate;
 - an SSH upstream carries TCP only, and its server key must be confirmed in the proxy editor before the first start; a changed server key stops the VPN;
 - if the selected upstream proxy remains unavailable after retries, VPN stops
   fail-closed;

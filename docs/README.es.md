@@ -26,9 +26,23 @@ La app no cambia la configuración de proxy del sistema Android. Usa
 
 Upstreams compatibles: SOCKS5, HTTP, HTTPS (HTTP CONNECT sobre TLS) y servidores SSH.
 
+## Enrutamiento
+
+Las reglas de enrutamiento envían las apps, dominios y países elegidos
+directamente, por otro proxy, o los bloquean:
+
+- apps: Directo (fuera de la VPN), otro proxy o bloqueo;
+- listas de dominios con líneas `example.com`, `full:`, `keyword:` y `regexp:`;
+- países: dominios nacionales y rangos de IP de 246 países (DB-IP), además de
+  listas de sitios para Rusia, Irán y China;
+- las redes locales (10.x, 172.16–31.x, 192.168.x) evitan la VPN por defecto.
+
+Las reglas son fail-closed: si el proxy de una regla desaparece, el tráfico se
+bloquea en lugar de desviarse. Consulta [cómo funciona el enrutamiento](ROUTING.md) (en inglés).
+
 ## Capturas de pantalla
 
-Tomadas de la app de depuración (v0.5.0) en Android API 35. Los perfiles de proxy
+Tomadas de la app de depuración (v0.6.0) en Android API 35. Los perfiles de proxy
 solo usan direcciones TEST-NET reservadas y no contienen credenciales; los
 resultados de comprobación de proxies son datos de ejemplo.
 
@@ -50,10 +64,12 @@ resultados de comprobación de proxies son datos de ejemplo.
     <td align="center"><img src="screenshots/diagnostics.png" width="320" alt="Diagnóstico de VPN" /></td>
   </tr>
   <tr>
-    <th colspan="2">Registros de VPN filtrados</th>
+    <th>Reglas de enrutamiento</th>
+    <th>Registros de VPN filtrados</th>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="screenshots/logs.png" width="320" alt="Registros de VPN filtrados" /></td>
+    <td align="center"><img src="screenshots/routing.png" width="320" alt="Reglas de enrutamiento" /></td>
+    <td align="center"><img src="screenshots/logs.png" width="320" alt="Registros de VPN filtrados" /></td>
   </tr>
 </table>
 
@@ -80,6 +96,7 @@ Los valores provienen de `gradle/libbox.properties`, que la compilación verific
 - solo IPv4;
 - IPv6 no es compatible de forma explícita;
 - UDP/443 se bloquea por defecto para que QUIC/HTTP3 no evite el proxy;
+- las reglas de dominio necesitan SNI TLS o `Host` HTTP; los datos IP de países son aproximados;
 - un upstream SSH solo transporta TCP, y su clave de servidor debe confirmarse en el editor del proxy antes del primer inicio; si la clave del servidor cambia, la VPN se detiene;
 - si el proxy de salida seleccionado sigue sin estar disponible tras los
   reintentos, la VPN se detiene en modo fail-closed;
